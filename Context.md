@@ -3,7 +3,7 @@
 > Última revisión de estructura: 2026-09-29. Regla de trabajo: **cada cambio se registra acá** (sección "Registro de Cambios").
 
 ## 🛠️ Stack
-*   **Frontend:** React 18 + React Router 6 + Vite 5. Estilos inline + tokens CSS en `src/index.css` (claro/oscuro con `data-theme`, 4 acentos con `data-accent`: Azul por defecto, Dorado, Borgoña, Grafito). Tipografía: Inter para el texto y Space Grotesk (`--display`) para títulos y cifras grandes. Sin colores hex en componentes: `var(--…)` y `alpha()`.
+*   **Frontend:** React 18 + React Router 6 + Vite 5. Estilos inline + tokens CSS en `src/index.css` (claro/oscuro con `data-theme`, 4 acentos con `data-accent`: Azul por defecto, Dorado, Borgoña, Grafito). Tipografía: Source Sans 3 para el texto y los subtítulos (`h2`) y Fraunces (`--display`, con serifa) solo para títulos `h1` y cifras grandes, de 22 px para arriba. Sin colores hex en componentes: `var(--…)` y `alpha()`.
 *   **Backend:** Supabase (PostgreSQL con RLS en todas las tablas, Auth, Realtime, Storage). Credenciales por variables de entorno `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`.
 *   **Deploy:** Vercel, proyecto "pas-tracker2.0" conectado a `Aletorresok/pas-tracker` (producción `pas-tracker20.vercel.app`; preview por rama). El usuario usa la app desde Chrome (PC y celular).
 *   **Librerías:** framer-motion (animaciones), jsPDF (escritos y PDF del caso), XLSX (Excel), EmailJS (mails de derivación y de documentación del cliente; `VITE_EMAILJS_*`).
@@ -145,6 +145,12 @@
 - [ ] Faltan claves primarias/índices documentados en `schema.sql` (el export no los incluyó).
 
 ## 📝 Registro de Cambios
+
+### 2026-11-29 — Fuente nueva: Fraunces + Source Sans 3 (rama `fuente-fraunces`)
+*   Elegida entre 5 propuestas: Inter + Space Grotesk eran las de casi todas las apps hechas con IA. `index.html` carga Fraunces (variable, `opsz` 9–144, peso 400–800), Source Sans 3 (400–700) e IBM Plex Mono (sin cambios).
+*   **Nitidez de títulos chicos** (a pedido): la serifa solo va de 22 px para arriba (`h1`, `.display`, `.titulo-hoy`, `.cifra`, `.cifra-heroe`, portal). Los `h2` y los `.display` chicos (Negociación, tarjeta del Portal, página de consulta, `.cinta-dia b`, `.embudo-n`) pasan a Source Sans 3 en negrita. Fraunces usa su tamaño óptico (`font-optical-sizing: auto`), que engrosa los trazos finos al achicar.
+*   **Modo oscuro**: los títulos con serifa llevan un trazo de 0,25 px (`-webkit-text-stroke`) porque la letra clara sobre fondo oscuro se ve más fina. El interletrado de los títulos pasa de −0,03 em a −0,01/−0,015 em (apretado, la serifa se empasta). Las cifras grandes usan números tabulares.
+*   El logotipo "ATG Lex" del menú queda con serifa (es marca, 16 px).
 
 ### 2026-11-29 — Afuera la rutina (rama `hoy-agrupado`)
 *   A pedido del usuario (no la usa): sale **Mi día** de Hoy y la pestaña **Rutina** de Ajustes. Borrados `dashboard/MiDia.jsx`, `rutina/EditorRutina.jsx`, `rutina/ChecklistRutina.jsx` y `utils/medidasRutina.js`. Ajustes abre en Objetivos.

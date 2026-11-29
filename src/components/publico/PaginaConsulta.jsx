@@ -56,10 +56,10 @@ function BotonWA({ tema, texto = "Escribir por WhatsApp", style }) {
 function VistaPrevia() {
   return (
     <div aria-hidden="true" className="pc-previa">
-      <div className="display" style={{ fontSize: 18, fontWeight: 700 }}>Hola, Florencia</div>
+      <div style={{ fontSize: 18, fontWeight: 700 }}>Hola, Florencia</div>
       <div className="bloque-paso" style={{ padding: 14, gap: 8, borderRadius: "var(--r-md)" }}>
         <div className="bloque-paso-sub">Paso 3 de 5</div>
-        <div className="display" style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.2 }}>Estamos negociando con la compañía</div>
+        <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.2 }}>Estamos negociando con la compañía</div>
         <div className="bloque-paso-barra">{[1, 1, 1, 0, 0].map((l, i) => <span key={i} className={l ? "lleno" : undefined} />)}</div>
       </div>
       <div style={{ background: "color-mix(in srgb, var(--ok) 12%, var(--card))", color: "var(--ok)", borderRadius: "var(--r-sm)", padding: "10px 12px", fontSize: 13, fontWeight: 700 }}>Vos no tenés que hacer nada por ahora</div>
@@ -101,7 +101,7 @@ export default function PaginaConsulta() {
         <div className="pc-ancho" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
             <Logo alto={28} />
-            <span className="display" style={{ fontWeight: 700, fontSize: 17, whiteSpace: "nowrap" }}>ATG Lex</span>
+            <span style={{ fontWeight: 700, fontSize: 17, whiteSpace: "nowrap" }}>ATG Lex</span>
           </div>
           <nav aria-label="Secciones" style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <a className="pc-nav hide-mobile" href="#areas">En qué te ayudo</a>
@@ -164,7 +164,7 @@ export default function PaginaConsulta() {
               {TEMAS.map(t => (
                 <a key={t.k} href="#consulta" onClick={e => { e.preventDefault(); elegir(t.k); }} className="pc-area lift">
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span className="display" style={{ display: "block", fontSize: 19, fontWeight: 700 }}>{t.titulo}</span>
+                    <span style={{ display: "block", fontSize: 19, fontWeight: 700 }}>{t.titulo}</span>
                     <span style={{ display: "block", fontSize: 15, lineHeight: 1.5, color: "var(--sub)", marginTop: 4 }}>{t.texto}</span>
                   </span>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 14, fontWeight: 600, color: "var(--accent-ink)", flex: "none" }}><span className="hide-mobile">Consultar</span> <span style={{ display: "inline-flex", transform: "rotate(-90deg)" }}><Icono nombre="chevron" size={16} /></span></span>

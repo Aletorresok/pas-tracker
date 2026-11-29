@@ -42,7 +42,7 @@ export default function NegociacionCaso({ casoId, formData, irA, Th }) {
   return (
     <section aria-label="La negociación" style={{ background: Th.card, border: `1px solid ${Th.border}`, borderRadius: "var(--r-md)", padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-        <span className="display" style={{ fontSize: 16, fontWeight: 600, color: Th.text }}>La negociación</span>
+        <span style={{ fontSize: 16, fontWeight: 600, color: Th.text }}>La negociación</span>
         <button type="button" onClick={() => irA("montos")} style={{ background: "none", border: "none", color: "var(--accent-ink)", fontWeight: 600, fontSize: 13, cursor: "pointer", padding: 0 }}>Ofertas →</button>
       </div>
 

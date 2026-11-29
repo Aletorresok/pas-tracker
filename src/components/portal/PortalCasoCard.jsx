@@ -129,7 +129,7 @@ export default function PortalCasoCard({ caso, pasNombre, proximoEvento, plazoCi
           </div>
         ) : <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
           <div style={{ minWidth: 0 }}>
-            <h3 className="display" style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--text)", overflowWrap: "anywhere" }}>{nombrePropio(caso.asegurado) || "Sin nombre"}</h3>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--text)", overflowWrap: "anywhere" }}>{nombrePropio(caso.asegurado) || "Sin nombre"}</h3>
             <div style={{ fontSize: 13, color: "var(--sub)", marginTop: 4, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               {caso.compania_aseguradora && <span>{nombreVisible(caso.compania_aseguradora)}</span>}
               {caso.patente && <span className="placa" style={{ fontSize: 11.5 }}>{caso.patente}</span>}

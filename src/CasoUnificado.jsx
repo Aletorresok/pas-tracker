@@ -341,7 +341,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
             </button>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap", paddingRight: 44 }}>
               <div style={{ minWidth: 0, flex: "1 1 280px" }}>
-                <div className="display" style={{ fontSize: "clamp(24px, 2.4vw, 32px)", fontWeight: 700, letterSpacing: "-0.025em", lineHeight: 1.1, color: Th.text, overflowWrap: "anywhere" }}>{nombrePropio(formData.asegurado) || "Sin nombre"}</div>
+                <div className="display" style={{ fontSize: "clamp(24px, 2.4vw, 32px)", fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.1, color: Th.text, overflowWrap: "anywhere" }}>{nombrePropio(formData.asegurado) || "Sin nombre"}</div>
                 <div style={{ fontSize: 13, color: Th.sub, marginTop: 4, display: "flex", flexWrap: "wrap", gap: "4px 10px", alignItems: "center" }}>
                   {formData.patente && <span className="placa">{formData.patente}</span>}
                   {formData.compania_aseguradora && <span>{formData.compania_aseguradora}</span>}
