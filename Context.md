@@ -27,8 +27,8 @@
 *   `components/BuscadorGlobal.jsx` — Ctrl/Cmd+K: casos (asegurado, patente, DNI, siniestro, compañía, PAS) y PAS (cargados + búsqueda en los 51 mil contactos).
 
 **Pestañas del estudio**
-*   `TabDashboard.jsx` (**Hoy**) — título con lo que hay para hacer ("Tenés 9 tareas vencidas y 3 para hoy") y filtros Todo/Vencidas/Hoy, Documentación recibida, Nuevos del portal, dos columnas: Para hacer en lista compacta (izquierda) · Por cobrar + Agenda (derecha), y abajo **Mi día** (rutina + prospección). Sin KPIs (están en Finanzas y Análisis).
-    *   `dashboard/RecepcionHoy.jsx` · `NuevosPortal.jsx` · `ParaHacer.jsx` (una tarjeta por caso con todos sus pendientes, `TarjetaCaso.jsx`; "Hoy" = vencido y de hoy, "Próximos días y sin plazo" plegado; acciones rápidas Hecho + nueva acción, Posponer, Reiteré hoy) · `CobrosResumen.jsx` · `AgendaHoy.jsx` (14 días) · `MiDia.jsx` (bloques del día con el de ahora resaltado; los ítems medibles se tildan solos: `utils/medidasRutina.js`).
+*   `TabDashboard.jsx` (**Hoy**) — título con lo que hay para hacer ("Tenés 3 para hoy y 9 atrasadas"), Documentación recibida, Nuevos del portal, dos columnas: Para hacer en lista compacta (izquierda) · Por cobrar + Agenda (derecha),. Sin KPIs (están en Finanzas y Análisis).
+    *   `dashboard/RecepcionHoy.jsx` · `NuevosPortal.jsx` · `ParaHacer.jsx` (una tarjeta por caso con todos sus pendientes, `TarjetaCaso.jsx`; grupos Para hoy · Atrasados (3 a la vista, el resto plegado) · Esta semana, y plegado "lo que viene después y sin plazo"; acciones rápidas Hecho + nueva acción, Posponer, Reiteré hoy) · `CobrosResumen.jsx` · `AgendaHoy.jsx` (14 días).
 *   `TabCasos.jsx` (**Casos**) — tabla con chips (Activos, Todos, Sin DNI, por estado), orden, filas de dos líneas en celular. Botón **Papelera** (`casos/Papelera.jsx`: casos eliminados de los últimos 30 días con "Recuperar").
     *   `casos/FilaExpandida.jsx` — edición rápida con autoguardado (estado, próxima acción + plazo, DNI, mensaje al cliente, montos) + "Avisar por WhatsApp".
 *   `TabProspeccion.jsx` (**Contactos**; la clave interna sigue siendo `prospeccion`) — Sin contactar (orden por defecto: teléfono, alfanumérico; `TabContactos.jsx`, paginado en servidor), Contactados / Descartados (`prospeccion/ListaContactados.jsx`); fila `PASCard.jsx` con botón Registrar (y Mail si no tiene teléfono); registrar contacto `ContactModal.jsx`.
@@ -151,6 +151,17 @@
 *   **Nitidez de títulos chicos** (a pedido): la serifa solo va de 22 px para arriba (`h1`, `.display`, `.titulo-hoy`, `.cifra`, `.cifra-heroe`, portal). Los `h2` y los `.display` chicos (Negociación, tarjeta del Portal, página de consulta, `.cinta-dia b`, `.embudo-n`) pasan a Source Sans 3 en negrita. Fraunces usa su tamaño óptico (`font-optical-sizing: auto`), que engrosa los trazos finos al achicar.
 *   **Modo oscuro**: los títulos con serifa llevan un trazo de 0,25 px (`-webkit-text-stroke`) porque la letra clara sobre fondo oscuro se ve más fina. El interletrado de los títulos pasa de −0,03 em a −0,01/−0,015 em (apretado, la serifa se empasta). Las cifras grandes usan números tabulares.
 *   El logotipo "ATG Lex" del menú queda con serifa (es marca, 16 px).
+
+### 2026-11-29 — Afuera la rutina (rama `hoy-agrupado`)
+*   A pedido del usuario (no la usa): sale **Mi día** de Hoy y la pestaña **Rutina** de Ajustes. Borrados `dashboard/MiDia.jsx`, `rutina/EditorRutina.jsx`, `rutina/ChecklistRutina.jsx` y `utils/medidasRutina.js`. Ajustes abre en Objetivos.
+*   **Objetivos** se quedan (Ajustes y Análisis → Resumen). La métrica "Rutina cumplida" (`objetivos.js`, `retirada: true`) ya no se ofrece para objetivos nuevos; un objetivo viejo con esa métrica se sigue calculando. `useRutina`/`utils/rutina.js` siguen porque cargan los objetivos.
+*   Las tablas `rutina_items`, `rutina_registro` y `dias_escuela` quedan en la base (y en la copia de seguridad), sin uso en pantalla.
+
+### 2026-11-29 — Hoy agrupado: Para hoy, Atrasados, Esta semana (rama `hoy-agrupado`)
+*   Primer cambio aprobado de la propuesta de rediseño (`Diagnostico ATG Lex 2026-11-29/propuesta`). La urgencia pasa a ser un lugar y no un color: 31 de 32 filas en rojo hacían que el rojo no avisara nada.
+*   **Para hacer** (`ParaHacer.jsx`): tres grupos en el orden de trabajo: **Para hoy** (encabezado neutro), **Atrasados** (único encabezado en rojo; del más viejo al más nuevo, se ven los 3 primeros y "Ver los N atrasados restantes") y **Esta semana** (próximos 7 días, a la vista). Plegado abajo, "lo que viene después y sin plazo". Sale la banda "Crítico · más de 30 días" (`.banda-critica`, borrada): esos quedan primeros en Atrasados por ser los más viejos.
+*   **Encabezado de Hoy** (`TabDashboard.jsx`): salen los filtros Todo / Vencidas / Hoy (los grupos los reemplazan) y el rojo del título (`.titulo-hoy .rojo`, borrada). El título dice "Tenés N para hoy y M atrasadas"; si hay más de 30 días, una línea avisa que son las primeras de Atrasados.
+*   Las filas (`TarjetaCaso.jsx`) no cambian: el número de días sigue en rojo cuando está atrasado.
 
 ### 2026-11-29 — Flujo de caja: tarjetas por tramo, sin superponerse (rama `flujo-caja-tramos`)
 *   **Análisis → Flujo de caja** (`AnalisisCaja.jsx`): las tarjetas de 30/60/90 días eran acumuladas (un caso a 20 días aparecía en las tres) y no coincidían con el gráfico "Honorarios por cobrar". Ahora cada una muestra su tramo, con los mismos rangos que el gráfico: "Próximos 30 días" (0 a 30), "De 31 a 60 días" y "De 61 a 90 días". Cada caso se cuenta una sola vez. "Vencido sin cobrar" no cambia. Rehace el PR #113 (que había quedado viejo) sobre el código actual.

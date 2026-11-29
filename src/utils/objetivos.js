@@ -52,7 +52,8 @@ export const METRICAS = [
       .filter(c => dentro(c.fecha_cobro_honorarios || c.fecha_cobro, desde, hasta))
       .map(c => diasEntre(c.fecha_derivacion, c.fecha_cobro_honorarios || c.fecha_cobro))
       .filter(d => d !== null && d >= 0)) },
-  { k: "rutina_cumplida", l: "Rutina cumplida", unidad: "%",
+  // Retirada con la rutina (29/11): no se ofrece para objetivos nuevos, pero los viejos se siguen calculando
+  { k: "rutina_cumplida", l: "Rutina cumplida", unidad: "%", retirada: true,
     calc: ({ rutina, desde, hasta }) => rutina ? rutinaCumplida(rutina.items, rutina.registro, desde, hasta) : null },
 ];
 export const metrica = k => METRICAS.find(m => m.k === k) || null;
