@@ -24,7 +24,7 @@ export const ACCESOS = [
   { k: "casos", l: "Casos PAS", tab: "casos" },
   { k: "expedientes", l: "Expedientes", tab: "expedientes" },
   { k: "contactos", l: "Contactos", tab: "prospeccion" },
-  { k: "clientes", l: "Clientes", tab: "clientes" },
+  { k: "clientes", l: "PAS", tab: "clientes" },
   { k: "analisis", l: "Análisis", tab: "analisis" },
   { k: "gmail", l: "Gmail", url: "https://mail.google.com" },
   { k: "pjn", l: "PJN", url: "https://scw.pjn.gov.ar/scw/home.seam" },

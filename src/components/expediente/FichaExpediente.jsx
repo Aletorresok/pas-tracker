@@ -7,11 +7,12 @@ import {
   actualizarExpediente, crearExpediente, eliminarExpediente, estadoExpediente, generarCodigoCliente, pendientesOrdenados,
 } from "../../utils/expedientes.js";
 import { registrarAccion } from "../../utils/storage.js";
-import { useRealtimeAcciones } from "../../hooks/useRealtimeSync.js";
+import { useBitacora } from "../../hooks/useBitacora.js";
 import { Toast, PreviewModal } from "../casoDetalleComponents.jsx";
 import { CarpetaLocal } from "../CarpetaLocal.jsx";
 import SeccionTimeline from "../caso/SeccionTimeline.jsx";
 import CasoProximaAccion from "../caso/CasoProximaAccion.jsx";
+import CargaRapida from "../caso/CargaRapida.jsx";
 import CampoMonto from "../ui/CampoMonto.jsx";
 import Boton from "../ui/Boton.jsx";
 import { abrirEscritos } from "../../utils/escritoAbierto.js";
@@ -55,8 +56,6 @@ export default function FichaExpediente({ expediente, plazos, cal, onGuardado, o
   const [pestana, setPestana] = useState(esNuevo ? "datos" : "resumen");
   const [estadoGuardado, setEstadoGuardado] = useState("guardado");
   const [toast, setToast] = useState(null);
-  const [acciones, setAcciones] = useState([]);
-  const [cargandoAcciones, setCargandoAcciones] = useState(false);
   const [previewArchivo, setPreviewArchivo] = useState(null);
   const [creando, setCreando] = useState(false);
   const [versionAuditoria, setVersionAuditoria] = useState(0);
@@ -67,6 +66,9 @@ export default function FichaExpediente({ expediente, plazos, cal, onGuardado, o
   useEffect(() => { actualRef.current = expediente; }, [expediente]);
 
   const id = expediente?.id;
+  // Bitácora (tabla acciones, con el id del expediente): se ve al instante al guardar, editar o borrar
+  const bitacora = useBitacora(id, { onError: msg => setToast({ msg, type: "error" }) });
+  const { acciones, cargando: cargandoAcciones, recargar: cargarAcciones, crear: crearAccion, actualizar: actualizarAccion, eliminar: eliminarAccion } = bitacora;
   const cambiar = (k, v) => { setDatos(d => ({ ...d, [k]: v })); if (!esNuevo) setEstadoGuardado("pendiente"); };
 
   // Autoguardado: 1,2 s después del último cambio, solo lo que cambió
@@ -101,34 +103,6 @@ export default function FichaExpediente({ expediente, plazos, cal, onGuardado, o
     if (error) { setToast({ msg: "No se creó: " + error.message, type: "error" }); return; }
     registrarAccion(data.id, "Expediente creado");
     onGuardado(data, { nuevo: true });
-  };
-
-  // Bitácora (tabla acciones, con el id del expediente)
-  const cargarAcciones = useCallback(async () => {
-    if (!id) return;
-    setCargandoAcciones(true);
-    const { data, error } = await supabase.from("acciones").select("*").eq("caso_id", id).order("fecha", { ascending: false });
-    if (!error) setAcciones(data || []);
-    setCargandoAcciones(false);
-  }, [id]);
-  useEffect(() => { cargarAcciones(); }, [cargarAcciones]);
-  useRealtimeAcciones(id, cargarAcciones);
-  // visible_cliente / texto_cliente (SQL 35) solo vienen si está corrido
-  const crearAccion = async ({ fecha, descripcion, ...paraCliente }) => {
-    const { error } = await supabase.from("acciones").insert({ caso_id: id, descripcion, fecha, tipo: "nota", ...paraCliente });
-    if (error) { setToast({ msg: "Error al crear: " + error.message, type: "error" }); return; }
-    await cargarAcciones();
-  };
-  const actualizarAccion = async ({ id: accionId, fecha, descripcion, ...paraCliente }) => {
-    const { error } = await supabase.from("acciones").update({ descripcion, fecha, tipo: "nota", ...paraCliente }).eq("id", accionId);
-    if (error) { setToast({ msg: "Error al actualizar: " + error.message, type: "error" }); return; }
-    await cargarAcciones();
-  };
-  const eliminarAccion = async accionId => {
-    if (!window.confirm("¿Eliminar esta acción?")) return;
-    const { error } = await supabase.from("acciones").delete().eq("id", accionId);
-    if (error) { setToast({ msg: "Error: " + error.message, type: "error" }); return; }
-    await cargarAcciones();
   };
 
   const cerrar = async () => { if (estadoGuardado === "pendiente") await guardar(); onClose(); };
@@ -237,7 +211,8 @@ export default function FichaExpediente({ expediente, plazos, cal, onGuardado, o
           <div {...panel("resumen")}>
             <div className="grid-2" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <CasoProximaAccion formData={datos} onChange={cambiar} Th={Th} />
+                <CasoProximaAccion formData={datos} onChange={cambiar} Th={Th}
+                  onHecho={t => { crearAccion({ descripcion: `Hecho: ${t}` }); cambiar("proxima_accion", ""); cambiar("proxima_accion_vence", ""); }} />
                 <div style={{ ...tarjeta, padding: 0, overflow: "hidden" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", padding: "14px 16px 10px", fontWeight: 700, fontSize: 15 }}>
                     Lo que viene
@@ -272,9 +247,11 @@ export default function FichaExpediente({ expediente, plazos, cal, onGuardado, o
                     Últimos movimientos
                     <button type="button" onClick={() => setPestana("bitacora")} style={{ background: "none", border: "none", color: "var(--accent-ink)", fontWeight: 600, cursor: "pointer", fontSize: 13, padding: 0 }}>Bitácora</button>
                   </div>
+                  {/* Anotar sin ir a la pestaña Bitácora */}
+                  <div style={{ padding: "0 16px 12px" }}><CargaRapida onCrear={crearAccion} Th={Th} /></div>
                   {acciones.length === 0 && <div style={{ padding: "0 16px 16px", color: Th.muted, fontSize: 14 }}>Sin movimientos.</div>}
                   {acciones.slice(0, 4).map(a => (
-                    <div key={a.id} style={{ display: "grid", gridTemplateColumns: "64px minmax(0, 1fr)", gap: 10, padding: "9px 16px", borderTop: `1px solid ${Th.border}`, fontSize: 14 }}>
+                    <div key={a.id} title={a._guardando ? "Guardando…" : undefined} style={{ display: "grid", gridTemplateColumns: "64px minmax(0, 1fr)", gap: 10, padding: "9px 16px", borderTop: `1px solid ${Th.border}`, fontSize: 14, opacity: a._guardando ? 0.6 : 1 }}>
                       <span className="num" style={{ color: Th.muted }}>{fmtDate(diaDeAccion(a.fecha))}</span><span style={{ overflowWrap: "anywhere" }}>{a.descripcion}</span>
                     </div>
                   ))}

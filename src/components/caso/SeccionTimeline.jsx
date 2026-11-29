@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { fmtDate, fechaLocalISO, diaDeAccion } from "../../utils/formatters.js";
 import CambiosDatos from "./CambiosDatos.jsx";
+import CargaRapida from "./CargaRapida.jsx";
 
 // cambios (opcional): { tabla, filaId, version, puedeRestaurar, valorActual, onRestaurar } → suma la vista "Cambios de datos"
 // cliente (opcional, SQL 35): { aviso(texto) → link de WhatsApp o null } → cada movimiento se puede marcar "Lo ve el cliente"
@@ -18,8 +19,6 @@ export default function SeccionTimeline({ acciones, loading, onCrear, onActualiz
   const [descripcion, setDescripcion] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [editandoId, setEditandoId] = useState(null); // Guardamos solo el ID, no todo el objeto
-  const [rapida, setRapida] = useState("");
-  const [guardandoRapida, setGuardandoRapida] = useState(false);
 
   const labelStyle = { display: "block", fontSize: 12, fontWeight: 600, color: Th.text, marginBottom: 6 };
   const inputStyle = Th.input;
@@ -61,13 +60,9 @@ export default function SeccionTimeline({ acciones, loading, onCrear, onActualiz
       ...(cliente ? { visible_cliente: visible, texto_cliente: visible && textoCliente.trim() ? textoCliente.trim() : null } : {}),
       ...(avisoPas ? { visible_pas: vePas } : {}),
     };
-    if (editandoId) {
-      // Es una edición explícita
-      await onActualizar({ id: editandoId, fecha: fecha === fechaOriginal ? undefined : fecha, descripcion: descripcion.trim(), ...paraCliente });
-    } else {
-      // Es una creación explícita
-      await onCrear({ fecha, descripcion: descripcion.trim(), ...paraCliente });
-    }
+    // Sin esperar a la base: la lista ya lo muestra (useBitacora) y, si falla, lo saca y avisa
+    if (editandoId) onActualizar({ id: editandoId, fecha: fecha === fechaOriginal ? undefined : fecha, descripcion: descripcion.trim(), ...paraCliente });
+    else onCrear({ fecha, descripcion: descripcion.trim(), ...paraCliente });
     // Recién marcada para el cliente: ofrecer avisarle
     setAvisar(cliente && visible ? cliente.aviso?.(textoCliente.trim() || descripcion.trim()) || null : null);
 
@@ -102,13 +97,7 @@ export default function SeccionTimeline({ acciones, loading, onCrear, onActualiz
           <button type="button" onClick={() => setAvisar(null)} style={{ background: "none", border: "none", color: "var(--muted)", cursor: "pointer", fontSize: 12 }}>No</button>
         </div>
       )}
-      <form onSubmit={async e => { e.preventDefault(); if (!rapida.trim()) return; setGuardandoRapida(true); await onCrear({ fecha: fechaLocalISO(), descripcion: rapida.trim() }); setRapida(""); setGuardandoRapida(false); }}
-        style={{ display: "flex", gap: 8 }}>
-        <input value={rapida} onChange={e => setRapida(e.target.value)} placeholder="Agregar movimiento de hoy y Enter…" aria-label="Nuevo movimiento" style={{ ...inputStyle, padding: "8px 12px" }} />
-        <button type="submit" disabled={guardandoRapida || !rapida.trim()} style={{ flex: "none", padding: "0 14px", borderRadius: "var(--r-sm)", border: "none", background: "var(--accent)", color: "var(--on-accent)", fontWeight: 600, cursor: "pointer", opacity: guardandoRapida || !rapida.trim() ? 0.5 : 1 }}>
-          {guardandoRapida ? "…" : "Agregar"}
-        </button>
-      </form>
+      <CargaRapida onCrear={onCrear} conPas={avisoPas} Th={Th} />
 
       {loading && <div style={{ color: Th.muted, fontSize: 13 }}>Cargando...</div>}
       {!loading && acciones.length === 0 && (
@@ -117,7 +106,7 @@ export default function SeccionTimeline({ acciones, loading, onCrear, onActualiz
 
       <div style={{ paddingLeft: 4, marginTop: 12 }}>
         {acciones.map((a, i) => (
-          <div key={a.id || i} style={{ display: "flex", gap: 12, marginBottom: 10 }}>
+          <div key={a.id || i} style={{ display: "flex", gap: 12, marginBottom: 10, opacity: a._guardando ? 0.6 : 1, transition: "opacity .14s var(--ease)" }} title={a._guardando ? "Guardando…" : undefined}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
               <div style={{ width: 9, height: 9, borderRadius: "50%", background: i === 0 ? "var(--accent)" : Th.border, marginTop: 3, flexShrink: 0, border: i === 0 ? "2px solid color-mix(in srgb, var(--accent) 27%, transparent)" : "none" }} />
               {i < acciones.length - 1 && <div style={{ width: 1, flex: 1, background: Th.border, marginTop: 4, minHeight: 18 }} />}
@@ -153,7 +142,7 @@ export default function SeccionTimeline({ acciones, loading, onCrear, onActualiz
           <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 9999 }}>
             <div style={{ background: Th.card, border: `1px solid ${Th.border}`, borderRadius: "var(--r-lg)", boxShadow: "var(--sh-1)", padding: "28px 24px", maxWidth: 440, width: "100%" }}>
               <div style={{ fontSize: 17, fontWeight: 800, color: Th.text, marginBottom: 18 }}>
-                {editandoId ? "Editar acción" : "Registrar acción"}
+                {editandoId ? "Editar movimiento" : "Anotar un movimiento"}
               </div>
               <label style={{ display: "block", marginBottom: 14 }}>
                 <span style={labelStyle}>Fecha</span>
@@ -186,7 +175,7 @@ export default function SeccionTimeline({ acciones, loading, onCrear, onActualiz
               <div style={{ display: "flex", gap: 10 }}>
                 <button onClick={cerrar} style={{ flex: 1, background: Th.card2, border: `1px solid ${Th.border}`, borderRadius: "var(--r-sm)", color: Th.sub, padding: "10px", cursor: "pointer", fontSize: 14 }}>Cancelar</button>
                 <button onClick={handleGuardar} disabled={guardando || !descripcion.trim()} style={{ flex: 2, background: guardando || !descripcion.trim() ? Th.card2 : "var(--accent)", border: "none", borderRadius: "var(--r-sm)", color: "var(--on-accent)", padding: "10px", cursor: "pointer", fontSize: 14, fontWeight: 700, opacity: guardando || !descripcion.trim() ? 0.5 : 1 }}>
-                  {guardando ? "Guardando..." : editandoId ? "✓ Actualizar" : "✓ Guardar acción"}
+                  {editandoId ? "Guardar cambios" : "Anotar"}
                 </button>
               </div>
             </div>

@@ -3,7 +3,8 @@ import { supabase } from "./supabase.js";
 import { fmtDate, fechaLocalISO, nombrePropio } from "./utils/formatters.js";
 import { THEME } from "./utils/theme.js";
 import { Toast, PreviewModal } from "./components/casoDetalleComponents.jsx";
-import { useRealtimeSync, useRealtimeAcciones } from "./hooks/useRealtimeSync.js";
+import { useRealtimeSync } from "./hooks/useRealtimeSync.js";
+import { useBitacora } from "./hooks/useBitacora.js";
 
 import SeccionInfo from "./components/caso/SeccionInfo.jsx";
 import SeccionMontos from "./components/caso/SeccionMontos.jsx";
@@ -15,6 +16,7 @@ import SeccionFechas from "./components/caso/SeccionFechas.jsx";
 import SeccionTimeline from "./components/caso/SeccionTimeline.jsx";
 import ModalGenerarEscrito from "./components/caso/ModalGenerarEscrito.jsx";
 import { abrirEscritos } from "./utils/escritoAbierto.js";
+import { abrirMenu } from "./components/ui/MenuContextual.jsx";
 import { hayNovedadesCliente, avisoNovedad } from "./utils/novedadesCliente.js";
 import CasoDocumentos from "./components/caso/CasoDocumentos.jsx";
 import PlazosCaso from "./components/caso/PlazosCaso.jsx";
@@ -80,8 +82,9 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
   const [caso, setCaso] = useState(casoProp);
   const [previewArchivo, setPreviewArchivo] = useState(null);
   const [toast, setToast] = useState(null);
-  const [acciones, setAcciones] = useState([]);
-  const [loadingAcciones, setLoadingAcciones] = useState(false);
+  // Bitácora: se ve al instante al guardar, editar o borrar (useBitacora)
+  const bitacora = useBitacora(caso.id, { onError: msg => setToast({ msg, type: "error" }) });
+  const { acciones, cargando: loadingAcciones, recargar: cargarAcciones } = bitacora;
   const [modalEscrito, setModalEscrito] = useState(false);
   const [exportandoPDF, setExportandoPDF] = useState(false);
   const [pestana, setPestana] = useState(pestanaInicial || "resumen");
@@ -142,7 +145,6 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
     return () => { if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current); };
   }, [formData]);
 
-  useEffect(() => { cargarAcciones(); }, [caso.id]);
 
   // Documentación que mandó el cliente desde su vista y todavía está en la nube
   const [recepcion, setRecepcion] = useState([]);
@@ -167,55 +169,16 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
     formDataRef.current = nuevo;
     setFormData(nuevo);
   });
-  useRealtimeAcciones(caso.id, () => { cargarAcciones(); });
-
-  const cargarAcciones = async () => {
-    if (!caso.id) return;
-    setLoadingAcciones(true);
-    const { data, error } = await supabase.from("acciones").select("*").eq("caso_id", caso.id).order("fecha", { ascending: false });
-    if (!error) setAcciones(data || []);
-    setLoadingAcciones(false);
-  };
-
   // visible_cliente / texto_cliente (SQL 35) solo vienen si está corrido. Lo cargado a mano lo ve el PAS salvo que se marque interno (SQL 43)
+  // Un movimiento de hoy (o posterior al último) también es "último movimiento" del caso: antes la lista de Casos
+  // seguía diciendo "sin movimiento hace N d" aunque hubieras anotado algo.
   const handleCrearAccion = async ({ fecha, descripcion, visible_pas = true, ...paraCliente }) => {
-    const { error } = await supabase.from("acciones").insert({ 
-      caso_id: caso.id, 
-      descripcion, 
-      fecha, 
-      tipo: "nota",
-      visible_pas,
-      ...paraCliente,
-    });
-    if (error) { 
-      setToast({ msg: "Error al crear: " + error.message, type: "error" }); 
-      return; 
-    }
-    setToast({ msg: "Acción registrada", type: "success" });
-    await cargarAcciones();
+    const dia = (fecha || fechaLocalISO()).slice(0, 10);
+    if (dia <= fechaLocalISO() && dia > (formData.fecha_ultimo_movimiento || "")) handleFormChange("fecha_ultimo_movimiento", dia);
+    return bitacora.crear({ fecha, descripcion, visible_pas, ...paraCliente });
   };
-
-  const handleActualizarAccion = async ({ id, fecha, descripcion, ...paraCliente }) => {
-    const { error } = await supabase
-      .from("acciones")
-      .update({ descripcion, fecha, tipo: "nota", ...paraCliente })
-      .eq("id", id);
-      
-    if (error) { 
-      setToast({ msg: "Error al actualizar: " + error.message, type: "error" }); 
-      return; 
-    }
-    setToast({ msg: "Acción actualizada", type: "success" });
-    await cargarAcciones();
-  };
-
-  const handleEliminarAccion = async (accionId) => {
-    if (!confirm("¿Eliminar esta acción?")) return;
-    const { error } = await supabase.from("acciones").delete().eq("id", accionId);
-    if (error) { setToast({ msg: "Error: " + error.message, type: "error" }); return; }
-    setToast({ msg: "Acción eliminada", type: "success" });
-    await cargarAcciones();
-  };
+  const handleActualizarAccion = bitacora.actualizar;
+  const handleEliminarAccion = bitacora.eliminar;
 
   const guardarCaso = useCallback(async () => {
     setEstadoGuardado("guardando");
@@ -393,7 +356,6 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
                     : TEXTO_GUARDADO[estadoGuardado]}
                 </span>
                 <Boton tamaño="sm" variante="fantasma" onClick={alternarAncho} aria-pressed={ampliada} title="Cambiar el ancho de la ficha">{ampliada ? "Achicar" : "Ampliar"}</Boton>
-                {onEliminar && <Boton tamaño="sm" variante="peligro" onClick={eliminar}>Eliminar</Boton>}
                 <Boton tamaño="sm" icono="pdf" onClick={handleExportarPDF} disabled={exportandoPDF}>{exportandoPDF ? "Exportando…" : "PDF"}</Boton>
                 <Boton tamaño="sm" variante="primario" icono="escrito" onClick={() => abrirEscritos({
                   caso: { ...caso, ...formData }, pasId, dirHandle: dirHandleRef.current,
@@ -401,6 +363,11 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
                   onGuardadoEnCarpeta: () => setVersionCarpeta(v => v + 1),
                   onReclamoViejo: () => setModalEscrito(true),
                 })}>Generar escrito</Boton>
+                {/* Eliminar va en el menú: en rojo al lado de "Ampliar" se tocaba sin querer (en el celular, sobre todo) */}
+                {onEliminar && (
+                  <Boton tamaño="sm" variante="fantasma" icono="mas" aria-label="Más acciones" aria-haspopup="menu" title="Más acciones" style={{ padding: "6px 8px" }}
+                    onClick={e => abrirMenu(e, [{ label: "Eliminar caso", peligro: true, onClick: eliminar }])} />
+                )}
               </div>
             </div>
 
