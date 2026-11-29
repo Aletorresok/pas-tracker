@@ -447,7 +447,6 @@ h1, h2, .display { font-family: var(--display); letter-spacing: -.02em; }
 .plazo-grave { display: inline-flex; align-items: center; gap: 4px; color: var(--card); background: var(--tono); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tono) 22%, transparent); }
 /* ── Tinta y oro (Hoy) ── */
 /* Banda "Crítico" de Para hacer: un tinte rojo muy suave detrás de las filas */
-.banda-critica { background: color-mix(in srgb, var(--bad) 5%, transparent); }
 /* Patente en formato placa (ficha del caso) */
 .placa { font-family: var(--mono); font-weight: 600; font-size: 12.5px; letter-spacing: .04em; padding: 1px 8px; border-radius: var(--r-xs); border: 1px solid var(--border2); background: var(--card2); color: var(--text); }
 /* Portal del productor: banda de tinta con el saludo y los números de la cartera */
@@ -463,7 +462,6 @@ h1, h2, .display { font-family: var(--display); letter-spacing: -.02em; }
 .hilo-oro { display: block; width: 72px; height: 2px; border-radius: 2px; background: var(--oro); }
 .cifra-heroe { font-family: var(--display); font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
 .titulo-hoy { margin: 4px 0 0; font-family: var(--display); font-size: clamp(32px, 4.2vw, 52px); font-weight: 700; line-height: 1.02; letter-spacing: -.035em; }
-.titulo-hoy .rojo { color: var(--bad); }
 .cinta-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 360px; flex: 0 1 460px; }
 .cinta-dia { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 0; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--border); }
 .cinta-dia.hoy { background: color-mix(in srgb, var(--accent) 12%, var(--card)); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }

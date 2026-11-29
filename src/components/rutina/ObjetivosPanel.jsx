@@ -102,7 +102,7 @@ export default function ObjetivosPanel({ objetivos, datos, onCambio, setToast })
             <label><span style={etiqueta}>Cómo se mide</span>
               <select value={form.metrica} onChange={e => elegirMetrica(e.target.value)} style={campo}>
                 <option value="">Lo tildo a mano</option>
-                {METRICAS.map(m => <option key={m.k} value={m.k}>{m.l}{m.sentido === "bajar" ? " (menos es mejor)" : ""}</option>)}
+                {METRICAS.filter(m => !m.retirada || m.k === form.metrica).map(m => <option key={m.k} value={m.k}>{m.l}{m.sentido === "bajar" ? " (menos es mejor)" : ""}</option>)}
               </select>
             </label>
             <label><span style={etiqueta}>Objetivo</span>

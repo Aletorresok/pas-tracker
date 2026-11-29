@@ -70,7 +70,7 @@ function AppPrincipal() {
 
   // ── STATE GLOBAL
   const [mainTab, setMainTab] = useState("dashboard");
-  const [expedienteAbrir, setExpedienteAbrir] = useState(null); // id a abrir al ir a Expedientes desde Hoy o Rutina
+  const [expedienteAbrir, setExpedienteAbrir] = useState(null); // id a abrir al ir a Expedientes desde Hoy
   const abrirExpediente = useCallback(id => { setExpedienteAbrir(id); setMainTab("expedientes"); }, []);
   // Ctrl+K también lleva a herramientas y acciones (no solo a casos y PAS)
   const [herramientaAbrir, setHerramientaAbrir] = useState(null); // { k, t }
@@ -99,7 +99,7 @@ function AppPrincipal() {
       { k: "i-analisis", l: "Análisis", d: "Ir a · Números", icono: "grafico", palabras: "numeros estadisticas cobros", run: ir("analisis") },
       { k: "i-biblioteca", l: "Biblioteca", d: "Ir a", icono: "libro", palabras: "jurisprudencia fallos doctrina normas citas", run: ir("biblioteca") },
       { k: "i-herr", l: "Herramientas", d: "Ir a", icono: "herramientas", run: ir("herramientas") },
-      { k: "i-ajustes", l: "Ajustes", d: "Ir a", icono: "rutina", palabras: "rutina modelos configuracion", run: ir("ajustes") },
+      { k: "i-ajustes", l: "Ajustes", d: "Ir a", icono: "rutina", palabras: "objetivos modelos configuracion", run: ir("ajustes") },
     ];
   }, [darkMode, toggleDarkMode]);
   const [modalPas, setModalPas] = useState(null);
@@ -442,7 +442,7 @@ function AppPrincipal() {
           {/* TABS CONTENT · cada pestaña se descarga recién cuando se abre */}
           <AtrapaErrores clave={mainTab}>
           <Suspense fallback={<div className="cargando-tab" aria-busy="true">Cargando…</div>}>
-          {!appLoading && !loading && totalContactos > 0 && mainTab === "dashboard" && <TabDashboard pas={pas} casos={casos} derivadores={derivadores} descartados={descartados} historial={historial} darkMode={darkMode} pasManuales={pasManuales} onCasoLocal={handleCasoLocal} onIrA={setMainTab} onAbrirExpediente={abrirExpediente} />}
+          {!appLoading && !loading && totalContactos > 0 && mainTab === "dashboard" && <TabDashboard pas={pas} casos={casos} darkMode={darkMode} pasManuales={pasManuales} onCasoLocal={handleCasoLocal} onIrA={setMainTab} onAbrirExpediente={abrirExpediente} />}
           {!appLoading && !loading && totalContactos > 0 && mainTab === "ajustes" && <TabAjustes pas={pas} casos={casos} pasManuales={pasManuales} historial={historial} />}
           {!appLoading && !loading && totalContactos > 0 && mainTab === "finanzas" && <TabFinanzas pas={pas} casos={casos} pasManuales={pasManuales} darkMode={darkMode} onCasoLocal={handleCasoLocal} encabezado={<EncabezadoNumeros actual="finanzas" onIr={setMainTab} />} />}
           {!appLoading && !loading && totalContactos > 0 && mainTab === "analisis" && <TabAnalisis pas={pas} casos={casos} historial={historial} darkMode={darkMode} pasManuales={pasManuales} onCasoLocal={handleCasoLocal} onIrA={setMainTab} encabezado={<EncabezadoNumeros actual="analisis" onIr={setMainTab} />} />}
