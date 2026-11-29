@@ -15,6 +15,7 @@ import SeccionFechas from "./components/caso/SeccionFechas.jsx";
 import SeccionTimeline from "./components/caso/SeccionTimeline.jsx";
 import ModalGenerarEscrito from "./components/caso/ModalGenerarEscrito.jsx";
 import { abrirEscritos } from "./utils/escritoAbierto.js";
+import { abrirMenu } from "./components/ui/MenuContextual.jsx";
 import { hayNovedadesCliente, avisoNovedad } from "./utils/novedadesCliente.js";
 import CasoDocumentos from "./components/caso/CasoDocumentos.jsx";
 import PlazosCaso from "./components/caso/PlazosCaso.jsx";
@@ -393,7 +394,6 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
                     : TEXTO_GUARDADO[estadoGuardado]}
                 </span>
                 <Boton tamaño="sm" variante="fantasma" onClick={alternarAncho} aria-pressed={ampliada} title="Cambiar el ancho de la ficha">{ampliada ? "Achicar" : "Ampliar"}</Boton>
-                {onEliminar && <Boton tamaño="sm" variante="peligro" onClick={eliminar}>Eliminar</Boton>}
                 <Boton tamaño="sm" icono="pdf" onClick={handleExportarPDF} disabled={exportandoPDF}>{exportandoPDF ? "Exportando…" : "PDF"}</Boton>
                 <Boton tamaño="sm" variante="primario" icono="escrito" onClick={() => abrirEscritos({
                   caso: { ...caso, ...formData }, pasId, dirHandle: dirHandleRef.current,
@@ -401,6 +401,11 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
                   onGuardadoEnCarpeta: () => setVersionCarpeta(v => v + 1),
                   onReclamoViejo: () => setModalEscrito(true),
                 })}>Generar escrito</Boton>
+                {/* Eliminar va en el menú: en rojo al lado de "Ampliar" se tocaba sin querer (en el celular, sobre todo) */}
+                {onEliminar && (
+                  <Boton tamaño="sm" variante="fantasma" icono="mas" aria-label="Más acciones" aria-haspopup="menu" title="Más acciones" style={{ padding: "6px 8px" }}
+                    onClick={e => abrirMenu(e, [{ label: "Eliminar caso", peligro: true, onClick: eliminar }])} />
+                )}
               </div>
             </div>
 

@@ -11,7 +11,7 @@ const TABS = [
   { k: "casos", l: "Casos PAS", icon: "casos" },
   { k: "expedientes", l: "Expedientes", icon: "balanza" },
   { k: "prospeccion", l: "Contactos", icon: "telefono" },
-  { k: "clientes", l: "Clientes", icon: "clientes" },
+  { k: "clientes", l: "PAS", icon: "clientes" }, // los PAS que derivan casos (la pestaña se llamaba "Clientes")
   { k: "companias", l: "Compañías", icon: "edificio" },
   { k: "finanzas", l: "Números", icon: "grafico", tambien: ["analisis"] }, // Finanzas + Análisis
   { k: "biblioteca", l: "Biblioteca", icon: "libro" },
@@ -29,7 +29,7 @@ const GRUPOS = [
 const esActiva = (t, mainTab) => mainTab === t.k || (t.tambien || []).includes(mainTab);
 
 // En celular entran 4 pestañas + "Más"
-const TABS_MOVIL = ["dashboard", "casos", "prospeccion", "clientes"];
+const TABS_MOVIL = ["dashboard", "casos", "expedientes", "clientes"]; // Contactos queda en "Más"
 
 function SelectorAcento() {
   const { acento, setAcento, ACENTOS } = useTheme();

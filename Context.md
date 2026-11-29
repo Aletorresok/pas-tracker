@@ -146,6 +146,13 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-11-29 — Pestaña PAS, Expedientes en la barra del celular, Eliminar en el menú (rama `arreglos-moderados`)
+*   La pestaña **"Clientes" pasa a llamarse "PAS"**: lista los PAS que derivan casos, no clientes. Cambia solo el nombre (menú, título, Ctrl+K, accesos de la Rutina); la clave interna sigue siendo `clientes`. En Ctrl+K también aparece buscando "clientes", "derivadores" o "productores".
+*   **Barra del celular**: Hoy, Casos PAS, **Expedientes**, PAS, Más. Contactos pasa a "Más" (antes Expedientes estaba ahí escondido).
+*   **Ficha del caso**: "Eliminar" ya no es un botón rojo al lado de "Ampliar"; va en un botón "⋯" (Más acciones) al final de la fila, que abre el menú con "Eliminar caso". Sigue mandando a la papelera con "Deshacer".
+*   **Casos PAS**: "sin movimiento hace N d" va en gris (antes ámbar). El color queda solo para el vencimiento de la próxima acción; con los dos en color casi todas las filas tenían dos alertas.
+*   Probado contra la base real (solo mirando; el menú se abrió y se cerró sin elegir): 1440 px y celular. `npm run build` sin errores.
+
 ### 2026-11-14 — Arreglos de la revisión de uso (rama `arreglos-qol`)
 *   **Saludo de WhatsApp**: `primerNombre` (`utils/formatters.js`) busca el nombre de pila en una lista de nombres comunes (los casos vienen como "APELLIDO(S) NOMBRE(S)"; si la primera palabra es el único nombre conocido, la toma: "ALAN DIAZ"). Sin coincidencia, saltea el apellido (una palabra más si empieza con partícula, "DELLA GIUSTINA", o si son 4 palabras). Antes tomaba siempre la segunda palabra ("Hola Godoy", "Giustina, tu productor"). La tarjeta de Hoy (`TarjetaCaso.jsx`) usaba la primera palabra ("Hola Guzman") y ahora usa la misma función.
 *   **Aviso "sigue en Iniciado… lo ven atrasado"**: `estadoSugerido` (`utils/vistaCliente.js`) sugería "Reclamado" por la fecha de inicio del reclamo, que se carga sola al pasar a Iniciado; ahora mira `fecha_reclamo` (primer pedido de respuesta).
