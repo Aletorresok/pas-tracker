@@ -27,7 +27,7 @@ export default function Portal() {
   if (demo) return <PortalHome demo dark={darkMode} onToggleDark={toggleDarkMode} onLogout={() => { window.location.href = "/portal/"; }} />;
 
   if (session === undefined) return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Inter', system-ui, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--font)" }}>
       <div style={{ color: "var(--sub)", fontSize: 14 }}>Cargando portal...</div>
     </div>
   );

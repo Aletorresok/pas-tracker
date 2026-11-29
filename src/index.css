@@ -34,8 +34,8 @@
   --sh-3: 0 4px 8px color-mix(in srgb, var(--text) 8%, transparent), 0 28px 48px color-mix(in srgb, var(--text) 22%, transparent);
   --ease: cubic-bezier(.4, 0, .2, 1);
   --spring: cubic-bezier(.2, .8, .2, 1); /* sin rebote */
-  --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --display: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif; /* títulos y números grandes */
+  --font: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Fraunces", Georgia, "Times New Roman", serif; /* títulos grandes y cifras: con serifa, solo de 22 px para arriba */
   --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   --serif: Georgia, "Times New Roman", serif; /* citas jurídicas (Biblioteca) */
   color-scheme: light;
@@ -141,7 +141,7 @@ input:focus, select:focus, textarea:focus {
 .bloque-paso-sub { font-size: 13px; color: var(--tinta-sub); }
 /* Tinta y oro: "Paso N de 5" en mono, título en display grande, el paso actual de la barra con un brillo suave */
 .bloque-paso-paso { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-acento); }
-.bloque-paso-titulo { margin: 0; font-family: var(--display); font-size: clamp(28px, 7vw, 34px); font-weight: 700; line-height: 1.06; letter-spacing: -.025em; }
+.bloque-paso-titulo { margin: 0; font-family: var(--display); font-size: clamp(28px, 7vw, 34px); font-weight: 700; line-height: 1.06; letter-spacing: -.01em; }
 .bloque-paso-barra { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .bloque-paso-barra span { height: 6px; border-radius: var(--r-xs); background: var(--tinta-vacio); }
 .bloque-paso-barra span.lleno { background: color-mix(in srgb, var(--tinta-acento) 60%, var(--tinta-vacio)); }
@@ -417,7 +417,12 @@ html[data-ficha="amplia"] { --ficha-w: clamp(540px, 56vw, 820px); }
 @media (max-width: 900px) { .ficha-lateral { width: 100%; border-left: none; } }
 
 /* ── REDISEÑO 2026-11 · títulos, listas compactas de Hoy ─────────────────── */
-h1, h2, .display { font-family: var(--display); letter-spacing: -.02em; }
+/* Fraunces solo en lo grande (h1, cifras): con su tamaño óptico (opsz) engrosa los trazos finos cuando achica.
+   Los subtítulos (h2) van en la letra del texto, en negrita: con serifa, a 16 px se veían borrosos. */
+h1, .display { font-family: var(--display); font-optical-sizing: auto; letter-spacing: -.01em; }
+h2 { font-family: var(--font); letter-spacing: 0; }
+/* En oscuro la letra clara sobre fondo oscuro se ve más fina: un trazo de un cuarto de píxel le devuelve el cuerpo */
+:root[data-theme="dark"] :is(h1, .display, .titulo-hoy, .cifra-heroe, .cifra, .portal-banda-titulo, .bloque-paso-titulo) { -webkit-text-stroke: .25px currentColor; }
 
 /* Lista compacta: una sola superficie con filas separadas por una línea (Para hacer, Por cobrar) */
 .lista-filas { container-type: inline-size; container-name: filas; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
@@ -453,7 +458,7 @@ h1, h2, .display { font-family: var(--display); letter-spacing: -.02em; }
 /* Portal del productor: banda de tinta con el saludo y los números de la cartera */
 .portal-banda { --oro: #D4AF37; background: var(--tinta); color: var(--tinta-texto); } /* sobre tinta, el dorado claro */
 .portal-banda-in { max-width: 1120px; margin: 0 auto; padding: 28px 24px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px 40px; }
-.portal-banda-titulo { margin: 0; font-family: var(--display); font-size: clamp(30px, 4.4vw, 50px); font-weight: 700; line-height: 1.04; letter-spacing: -.03em; color: var(--tinta-texto); }
+.portal-banda-titulo { margin: 0; font-family: var(--display); font-size: clamp(30px, 4.4vw, 50px); font-weight: 700; line-height: 1.04; letter-spacing: -.015em; color: var(--tinta-texto); }
 .portal-banda-numeros { display: flex; flex-wrap: wrap; gap: 16px 36px; }
 .portal-banda-numeros > div { display: flex; flex-direction: column; gap: 2px; }
 .portal-banda-numeros b { font-size: 38px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; color: var(--tinta-texto); }
@@ -461,8 +466,8 @@ h1, h2, .display { font-family: var(--display); letter-spacing: -.02em; }
 .portal-banda-numeros .hilo-oro { margin-top: 6px; }
 @media (max-width: 640px) { .portal-banda-in { padding: 22px 16px 24px; } .portal-banda-numeros b { font-size: 28px; } }
 .hilo-oro { display: block; width: 72px; height: 2px; border-radius: 2px; background: var(--oro); }
-.cifra-heroe { font-family: var(--display); font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
-.titulo-hoy { margin: 4px 0 0; font-family: var(--display); font-size: clamp(32px, 4.2vw, 52px); font-weight: 700; line-height: 1.02; letter-spacing: -.035em; }
+.cifra-heroe { font-family: var(--display); font-size: 44px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.titulo-hoy { margin: 4px 0 0; font-family: var(--display); font-size: clamp(32px, 4.2vw, 52px); font-weight: 650; line-height: 1.04; letter-spacing: -.015em; }
 .titulo-hoy .rojo { color: var(--bad); }
 .cinta-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 360px; flex: 0 1 460px; }
 .cinta-dia { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 0; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--border); }
@@ -470,7 +475,7 @@ h1, h2, .display { font-family: var(--display); letter-spacing: -.02em; }
 .cinta-dia.finde { background: transparent; border-style: dashed; }
 .cinta-dia small { font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: capitalize; }
 .cinta-dia.hoy small { color: var(--accent-ink); }
-.cinta-dia b { font-family: var(--display); font-size: 20px; line-height: 1; }
+.cinta-dia b { font-family: var(--font); font-weight: 700; font-size: 20px; line-height: 1; }
 .cinta-dia.finde b { color: var(--muted); }
 .cinta-puntos { display: flex; gap: 3px; height: 6px; }
 .cinta-dia .cinta-mas { font-size: 11px; font-weight: 700; color: var(--sub); text-transform: none; margin-top: -2px; }
@@ -483,7 +488,7 @@ h1, h2, .display { font-family: var(--display); letter-spacing: -.02em; }
 .linea-cobros-ejes { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
 .fila-cobro { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); cursor: pointer; }
 .fila-cobro:hover .ft-titulo { color: var(--accent-ink); }
-.cifra { font-family: var(--display); font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.cifra { font-family: var(--display); font-size: 30px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.2; }
 /* Con poco ancho (celular, la columna de Hoy junto a Por cobrar, o la ficha abierta al costado) cada fila pasa a tres renglones */
 @container filas (max-width: 860px) {
   .ft { grid-template-columns: auto minmax(0, 1fr) auto; padding: 10px 12px; }
@@ -503,7 +508,7 @@ h1, h2, .display { font-family: var(--display); letter-spacing: -.02em; }
 .embudo > button:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 3%, var(--card)); filter: none; }
 .embudo > button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 10%, var(--card)); box-shadow: inset 0 -3px 0 var(--accent); }
 .embudo > button:disabled { opacity: .45; cursor: default; }
-.embudo-n { font-family: var(--display); font-size: 20px; font-weight: 700; line-height: 1.2; }
+.embudo-n { font-family: var(--font); font-size: 20px; font-weight: 700; line-height: 1.2; }
 .embudo-l { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); white-space: nowrap; }
 /* Bloque "Qué sigue" de la ficha del caso */
 .que-sigue { background: color-mix(in srgb, var(--accent) 7%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border)); border-radius: var(--r-md); padding: 16px; margin-bottom: 16px; }
