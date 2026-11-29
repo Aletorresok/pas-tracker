@@ -146,6 +146,14 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-11-29 — Carga de movimientos al instante y "Hecho" en la ficha (rama `carga-acciones`)
+*   **Más rápido:** `hooks/useBitacora.js` (casos y expedientes) muestra el movimiento apenas lo anotás, editás o borrás, y lo guarda por detrás. Antes cada uno esperaba dos viajes seguidos a la base (guardar + releer toda la bitácora), el campo quedaba bloqueado con "…" y salía un aviso verde. Si la base da error, el movimiento se saca, avisa y el texto vuelve al campo. El id se genera en el navegador para que la relectura por realtime no lo duplique. "Cargando…" solo la primera vez.
+*   **"Hecho" en Qué sigue** (`CasoProximaAccion.jsx`, ficha del caso y del expediente): igual que en Hoy → Para hacer, deja "Hecho: …" en la bitácora (interno), vacía el campo y deja el cursor para escribir lo próximo. Antes había que anotarlo en movimientos y borrar la próxima acción a mano.
+*   **"Lo que hiciste"** (`CargaRapida.jsx`) va justo debajo de Qué sigue en el Resumen del caso (antes "Últimos movimientos" estaba al final de la columna). El campo no se bloquea, con la casilla "Lo ve el PAS en su portal" a la vista (antes lo veía siempre, sin avisar). En el expediente, "Últimos movimientos" suma el mismo campo (antes había que ir a Bitácora). En Bitácora, el mismo campo; la ventana "Con otra fecha…" se cierra sin esperar.
+*   **Arreglo:** anotar un movimiento de hoy en la ficha actualiza "último movimiento" del caso. Antes Casos seguía diciendo "sin movimiento hace N d" aunque hubieras anotado algo.
+*   Textos: "acción" → "movimiento" en la bitácora; "el Dashboard te lo ordena" → "Hoy te lo ordena".
+*   Probado en Chromium con la base real **sin escribir en ella**: los guardados se interceptaron en el navegador (respuesta "ok" o error simulado). Anotar (aparece al instante y el campo queda libre), error (se saca y avisa), Hecho (bitácora interna + campo vacío con foco), celular, ficha del expediente. Después de recargar no quedó nada de la prueba. **No probado guardando de verdad.**
+
 ### 2026-11-14 — Arreglos de la revisión de uso (rama `arreglos-qol`)
 *   **Saludo de WhatsApp**: `primerNombre` (`utils/formatters.js`) busca el nombre de pila en una lista de nombres comunes (los casos vienen como "APELLIDO(S) NOMBRE(S)"; si la primera palabra es el único nombre conocido, la toma: "ALAN DIAZ"). Sin coincidencia, saltea el apellido (una palabra más si empieza con partícula, "DELLA GIUSTINA", o si son 4 palabras). Antes tomaba siempre la segunda palabra ("Hola Godoy", "Giustina, tu productor"). La tarjeta de Hoy (`TarjetaCaso.jsx`) usaba la primera palabra ("Hola Guzman") y ahora usa la misma función.
 *   **Aviso "sigue en Iniciado… lo ven atrasado"**: `estadoSugerido` (`utils/vistaCliente.js`) sugería "Reclamado" por la fecha de inicio del reclamo, que se carga sola al pasar a Iniciado; ahora mira `fecha_reclamo` (primer pedido de respuesta).

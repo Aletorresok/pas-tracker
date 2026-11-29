@@ -3,6 +3,7 @@ import { clientePuedeEntrar } from "../../utils/mensajes.js";
 import { estadoHonorarios } from "../../utils/metricas.js";
 import { fmtMoney, fmtDate, fechaLocalISO, diaDeAccion } from "../../utils/formatters.js";
 import CasoProximaAccion from "./CasoProximaAccion.jsx";
+import CargaRapida from "./CargaRapida.jsx";
 import NegociacionCaso from "./NegociacionCaso.jsx";
 import AvisarWhatsApp from "./AvisarWhatsApp.jsx";
 import AgendaCaso from "./AgendaCaso.jsx";
@@ -15,8 +16,6 @@ const num = v => Number(String(v ?? "").replace(/[^\d.-]/g, "")) || 0;
 
 // Pestaña "Resumen": lo que se mira todos los días
 export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro, pasNombre, pasTelefono, tercero_contacto, formData, onChange, acciones, onCrearAccion, onEditarAccion, irA, Th }) {
-  const [nueva, setNueva] = useState("");
-  const [guardandoAccion, setGuardandoAccion] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [presentando, setPresentando] = useState(false);
   // Presentarse al cliente apenas llega el caso: el mensaje trae qué documentación mandar y el link para subirla
@@ -38,13 +37,11 @@ export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro,
     ["Diferencia", reclamado && ofrecido ? ofrecido - reclamado : 0],
     ["Comisión PAS", num(formData.monto_comision_pas)],
   ];
-  const agregar = async (e) => {
-    e.preventDefault();
-    if (!nueva.trim()) return;
-    setGuardandoAccion(true);
-    await onCrearAccion({ fecha: fechaLocalISO(), descripcion: nueva.trim() });
-    setNueva("");
-    setGuardandoAccion(false);
+  // "Hecho" en Qué sigue: queda en la bitácora (interno, como desde Hoy) y el campo se vacía para cargar lo próximo
+  const alHecho = texto => {
+    onCrearAccion({ descripcion: `Hecho: ${texto}`, visible_pas: false });
+    onChange("proxima_accion", "");
+    onChange("proxima_accion_vence", "");
   };
   const caja = { background: Th.card, border: `1px solid ${Th.border}`, borderRadius: "var(--r-md)", padding: 16 };
   const link = { background: "none", border: "none", color: "var(--accent-ink)", fontWeight: 600, fontSize: 13, cursor: "pointer", padding: 0 };
@@ -78,7 +75,26 @@ export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro,
         )}
         <AvisoPrescripcion caso={formData} />
         <AvisoEstadoCliente caso={formData} onCambiar={e => onChange("estado", e)} />
-        <CasoProximaAccion formData={formData} onChange={onChange} Th={Th} />
+        <CasoProximaAccion formData={formData} onChange={onChange} onHecho={alHecho} Th={Th} />
+
+        {/* Lo que hiciste, justo debajo de lo que sigue: antes estaba al final de la columna, lejos de "Qué sigue" */}
+        <div style={caja}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 10 }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: Th.text }}>Lo que hiciste</span>
+            <button type="button" onClick={() => irA("bitacora")} style={link}>Bitácora completa →</button>
+          </div>
+          <CargaRapida onCrear={onCrearAccion} conPas Th={Th} />
+          {acciones.length === 0 && <div style={{ fontSize: 13, color: Th.muted, marginTop: 10 }}>Todavía no hay movimientos.</div>}
+          <div style={{ marginTop: 10 }}>
+            {acciones.slice(0, 3).map(a => (
+              <div key={a.id} role="button" tabIndex={0} title={a._guardando ? "Guardando…" : "Tocá para editar el texto o la fecha"} onClick={() => onEditarAccion?.(a)} onKeyDown={e => { if (e.key === "Enter") onEditarAccion?.(a); }}
+                style={{ display: "grid", gridTemplateColumns: "72px minmax(0, 1fr)", gap: 8, padding: "6px 0", borderTop: `1px solid ${Th.border}`, fontSize: 13, cursor: "pointer", opacity: a._guardando ? 0.6 : 1, transition: "opacity .14s var(--ease)" }}>
+                <span className="num" style={{ color: Th.muted }}>{fmtDate(diaDeAccion(a.fecha))}</span>
+                <span style={{ color: Th.sub }}>{a.descripcion}{a.visible_pas === false && <span style={{ color: Th.muted, fontSize: 11, fontWeight: 600 }}> · interno</span>}</span>
+              </div>
+            ))}
+          </div>
+        </div>
         {casoId && <NegociacionCaso casoId={casoId} formData={formData} irA={irA} Th={Th} />}
 
         <div style={caja}>
@@ -100,28 +116,6 @@ export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro,
           </div>
         </div>
 
-        <div style={caja}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 10 }}>
-            <span style={{ fontSize: 14, fontWeight: 700, color: Th.text }}>Últimos movimientos</span>
-            <button type="button" onClick={() => irA("bitacora")} style={link}>Ver bitácora →</button>
-          </div>
-          <form onSubmit={agregar} style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-            <input value={nueva} onChange={e => setNueva(e.target.value)} placeholder="Agregar movimiento de hoy y Enter…" aria-label="Nuevo movimiento"
-              style={{ ...Th.input, padding: "8px 12px" }} />
-            <button type="submit" disabled={guardandoAccion || !nueva.trim()}
-              style={{ flex: "none", padding: "0 14px", borderRadius: "var(--r-sm)", border: "none", background: "var(--accent)", color: "var(--on-accent)", fontWeight: 600, cursor: "pointer", opacity: guardandoAccion || !nueva.trim() ? 0.5 : 1 }}>
-              {guardandoAccion ? "…" : "Agregar"}
-            </button>
-          </form>
-          {acciones.length === 0 && <div style={{ fontSize: 13, color: Th.muted }}>Todavía no hay movimientos.</div>}
-          {acciones.slice(0, 3).map(a => (
-            <div key={a.id} role="button" tabIndex={0} title="Tocá para editar el texto o la fecha" onClick={() => onEditarAccion?.(a)} onKeyDown={e => { if (e.key === "Enter") onEditarAccion?.(a); }}
-              style={{ display: "grid", gridTemplateColumns: "72px minmax(0, 1fr)", gap: 8, padding: "6px 0", borderTop: `1px solid ${Th.border}`, fontSize: 13, cursor: "pointer" }}>
-              <span className="num" style={{ color: Th.muted }}>{fmtDate(diaDeAccion(a.fecha))}</span>
-              <span style={{ color: Th.sub }}>{a.descripcion}{a.visible_pas === false && <span style={{ color: Th.muted, fontSize: 11, fontWeight: 600 }}> · interno</span>}</span>
-            </div>
-          ))}
-        </div>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
