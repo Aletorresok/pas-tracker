@@ -32,9 +32,11 @@ const tieneAccion = c => !!c.proxima_accion?.trim();
 const COLUMNAS = [
   { k: "asegurado", l: "Asegurado", ancho: "30%", valor: c => (c.asegurado || "").toLowerCase() },
   { k: "estado", l: "Etapa", ancho: "17%", valor: c => ORDEN_ESTADO[c.estado] ?? 99 },
-  { k: "sigue", l: "Qué sigue", ancho: "39%", valor: c => c.proxima_accion_vence || "9999-12-31", alFinal: c => !esActivo(c) || !tieneAccion(c),
+  // Sin ancho: se queda con lo que dejan las otras. El monto va en px fijos para que nunca se corte
+  // (en % quedaba en ~60 px con la ficha abierta al costado y se leía "$1.750.0…")
+  { k: "sigue", l: "Qué sigue", valor: c => c.proxima_accion_vence || "9999-12-31", alFinal: c => !esActivo(c) || !tieneAccion(c),
     ayuda: "La próxima acción del caso y su plazo. Ordena por vencimiento" },
-  { k: "monto", l: "Monto", ancho: "14%", valor: montoCaso, derecha: true, ayuda: "Acordado; si no hay, el ofrecido; si no, el reclamado", alFinal: c => !montoCaso(c) },
+  { k: "monto", l: "Monto", ancho: "128px", valor: montoCaso, derecha: true, ayuda: "Acordado; si no hay, el ofrecido; si no, el reclamado", alFinal: c => !montoCaso(c) },
 ];
 const TONO_PLAZO = { vencido: "var(--bad)", hoy: "var(--warn)", pronto: "var(--warn)", tranquilo: "var(--muted)" };
 
