@@ -1,17 +1,15 @@
-import { Fragment, useState, useMemo, useCallback, useEffect } from "react";
-import { fmtMoney, diasDesde, describirPlazo, nombrePropio } from "../utils/formatters.js";
+import { useState, useMemo, useCallback, useEffect } from "react";
+import { describirPlazo, nombrePropio } from "../utils/formatters.js";
 import { ESTADOS_CASO } from "../constants.js";
 import { aplanarCasos, esActivo } from "../utils/metricas.js";
 import Papelera from "./casos/Papelera.jsx";
-import { useEsCelular } from "../hooks/useEsCelular.js";
-import EstadoPill from "./ui/EstadoPill.jsx";
 import Icono from "./ui/Icono.jsx";
 import CasoOverlay from "./caso/CasoOverlay.jsx";
 import { QUIEN, quienTiene } from "../utils/pelota.js";
-import { propsMenu, abrirMenu } from "./ui/MenuContextual.jsx";
+import { propsMenu } from "./ui/MenuContextual.jsx";
 import { itemsCaso } from "../utils/menus.js";
 import { useMoverCaso } from "./casos/useMoverCaso.jsx";
-import CabeceraOrdenable from "./ui/CabeceraOrdenable.jsx";
+import FilaAsunto, { cuandoCorto } from "./ui/FilaAsunto.jsx";
 import Ilustracion from "./ui/Ilustracion.jsx";
 
 // Los filtros se recuerdan mientras la pestaña del navegador esté abierta (ir a otra sección y volver no los borra)
@@ -20,57 +18,27 @@ const ORDEN_INICIAL = { k: "sigue", desc: false }; // lo más vencido arriba
 const FILTROS_INICIALES = { busqueda: "", alcance: "activos", etapa: "", quien: "", faltan: false, orden: ORDEN_INICIAL };
 const leerFiltros = () => { try { return { ...FILTROS_INICIALES, ...JSON.parse(sessionStorage.getItem(FILTROS_GUARDADOS) || "{}") }; } catch { return FILTROS_INICIALES; } };
 
-const DIAS_QUIETO = 30;
-
 // Monto que se muestra en la lista: acordado, si no ofrecido, si no reclamado
 const montoCaso = c => Number(c.monto_acordado) || Number(c.monto_ofrecimiento) || Number(c.monto_reclamado) || 0;
-const ultimoMov = c => c.fecha_ultimo_movimiento || c.fecha_derivacion || "";
 const ORDEN_ESTADO = Object.fromEntries(ESTADOS_CASO.map((e, i) => [e.key, i]));
 
 // Qué sigue: la próxima acción con plazo va primero (por vencimiento); después las que no tienen plazo y al final las que no tienen acción
 const tieneAccion = c => !!c.proxima_accion?.trim();
+// Criterios de orden (antes, la cabecera de la tabla). Tocar el elegido invierte el sentido
 const COLUMNAS = [
-  { k: "asegurado", l: "Asegurado", ancho: "30%", valor: c => (c.asegurado || "").toLowerCase() },
-  { k: "estado", l: "Etapa", ancho: "17%", valor: c => ORDEN_ESTADO[c.estado] ?? 99 },
-  // Sin ancho: se queda con lo que dejan las otras. El monto va en px fijos para que nunca se corte
-  // (en % quedaba en ~60 px con la ficha abierta al costado y se leía "$1.750.0…")
   { k: "sigue", l: "Qué sigue", valor: c => c.proxima_accion_vence || "9999-12-31", alFinal: c => !esActivo(c) || !tieneAccion(c),
     ayuda: "La próxima acción del caso y su plazo. Ordena por vencimiento" },
-  { k: "monto", l: "Monto", ancho: "128px", valor: montoCaso, derecha: true, ayuda: "Acordado; si no hay, el ofrecido; si no, el reclamado", alFinal: c => !montoCaso(c) },
+  { k: "asegurado", l: "Asegurado", valor: c => (c.asegurado || "").toLowerCase() },
+  { k: "estado", l: "Etapa", valor: c => ORDEN_ESTADO[c.estado] ?? 99 },
+  { k: "monto", l: "Monto", valor: montoCaso, ayuda: "Acordado; si no hay, el ofrecido; si no, el reclamado", alFinal: c => !montoCaso(c) },
 ];
-const TONO_PLAZO = { vencido: "var(--bad)", hoy: "var(--warn)", pronto: "var(--warn)", tranquilo: "var(--muted)" };
+const etiquetaEtapa = k => ESTADOS_CASO.find(e => e.key === k)?.label || k;
 
-// Qué sigue en un caso: la próxima acción y, debajo, el plazo (o hace cuánto no se mueve)
-function QueSigue({ caso }) {
-  if (!esActivo(caso)) return <Movimiento caso={caso} />;
-  const p = tieneAccion(caso) && caso.proxima_accion_vence ? describirPlazo(caso.proxima_accion_vence) : null;
-  return (
-    <>
-      <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", color: tieneAccion(caso) ? "var(--text)" : "var(--muted)" }}>
-        {tieneAccion(caso) ? caso.proxima_accion.trim() : "Sin próxima acción"}
-      </span>
-      <span style={{ display: "block", fontSize: 12 }}>
-        {p && <span className="num" style={{ fontWeight: 600, color: TONO_PLAZO[p.nivel], marginRight: 8 }}>{p.texto}</span>}
-        <Movimiento caso={caso} conPrefijo />
-      </span>
-    </>
-  );
-}
-
-function Movimiento({ caso, conPrefijo }) {
-  const iso = ultimoMov(caso);
-  if (!iso) return <span style={{ color: "var(--muted)" }}>—</span>;
-  const d = diasDesde(iso);
-  const quieto = esActivo(caso) && d > DIAS_QUIETO;
-  // En gris aunque esté quieto: el color (rojo/ámbar) queda solo para el vencimiento de la próxima acción.
-  // Con los dos en color, casi todas las filas tenían dos alertas y ninguna se destacaba.
-  return (
-    <span className="num" title={quieto ? `Sin movimiento hace ${d} días` : undefined}
-      style={{ color: "var(--sub)", fontWeight: quieto ? 600 : 400 }}>
-      {conPrefijo ? (quieto ? "sin movimiento " : "movió ") : ""}{d <= 0 ? "hoy" : `hace ${d} d`}
-    </span>
-  );
-}
+// Cuándo: el plazo de la próxima acción (un solo número de días). "Sin movimiento" quedó en la ficha
+const cuandoCaso = c => {
+  if (!esActivo(c) || !tieneAccion(c)) return null;
+  return c.proxima_accion_vence ? cuandoCorto(describirPlazo(c.proxima_accion_vence)) : { texto: "sin fecha", nivel: "tranquilo" };
+};
 
 // Búsqueda por asegurado, PAS, compañía, siniestro o patente
 function coincide(c, texto) {
@@ -95,7 +63,6 @@ const datosFaltantes = c => {
 
 export default function TabCasos({ pas, casos, onEliminarCaso, onRestaurarCaso, onCasoLocal, darkMode, pasManuales = [] }) {
   const [papelera, setPapelera] = useState(false);
-  const esCelular = useEsCelular();
   const [inicial] = useState(leerFiltros);
   const [busqueda, setBusqueda] = useState(inicial.busqueda);
   // Filtros que se combinan: alcance (o una etapa puntual), a quién le toca y datos faltantes
@@ -162,10 +129,9 @@ export default function TabCasos({ pas, casos, onEliminarCaso, onRestaurarCaso, 
     if (await onEliminarCaso(caso, caso._pasId)) setAbiertoId(null);
   };
 
-  // Mover de etapa sin abrir nada (menú "Mover a" y la etiqueta de estado); cierra el resumen de ese caso si estaba abierto
+  // Mover de etapa sin abrir nada (menú "Mover a", con click derecho); cierra el resumen de ese caso si estaba abierto
   const { mover, ui: uiMover } = useMoverCaso({ todosLosPas, onCasoLocal: ({ _pasId, _pasNombre, ...limpio }) => onCasoLocal(_pasId, limpio) });
   const moverDesdeTabla = (c, estado) => { if (abiertoId === c.id) setAbiertoId(null); mover(c, estado); };
-  const menuEtapas = (e, c) => abrirMenu(e, [{ titulo: "Mover a" }, ...ESTADOS_CASO.filter(x => x.key !== c.estado).map(x => ({ label: x.label, onClick: () => moverDesdeTabla(c, x.key) }))]);
 
   // Mismas acciones que en el resto de la app (utils/menus.js)
   const accionesCaso = { abrir: c => setFicha({ caso: c, pasId: c._pasId }), eliminar: handleDelete };
@@ -192,7 +158,7 @@ export default function TabCasos({ pas, casos, onEliminarCaso, onRestaurarCaso, 
   );
   const faltantesDe = c => {
     const f = faltan ? datosFaltantes(c) : [];
-    return f.length ? <span style={{ display: "block", fontSize: 12, color: "var(--warn)", fontWeight: 500, marginTop: 2 }}>Falta {f.join(" · ")}</span> : null;
+    return f.length ? `Falta ${f.join(", ")}` : null;
   };
 
 
@@ -249,6 +215,14 @@ export default function TabCasos({ pas, casos, onEliminarCaso, onRestaurarCaso, 
         <span style={{ fontSize: 12, color: "var(--muted)", flex: "none", marginRight: 2 }}>A quién le toca</span>
         {QUIEN.filter(q => conteos[`hay_${q.k}`]).map(q => chip(`p_${q.k}`, q.corto, conteos[`p_${q.k}`], quien === q.k, () => setQuien(v => (v === q.k ? "" : q.k))))}
       </div>
+      <div className="chips" role="group" aria-label="Ordenar" style={{ alignItems: "center" }}>
+        <span style={{ fontSize: 12, color: "var(--muted)", flex: "none", marginRight: 2 }}>Ordenar por</span>
+        {COLUMNAS.map(col => (
+          <button key={col.k} type="button" className="chip" aria-pressed={orden.k === col.k} title={col.ayuda} onClick={() => ordenarPor(col.k)}>
+            {col.l}{orden.k === col.k && <span aria-hidden="true">{orden.desc ? " ↓" : " ↑"}</span>}
+          </button>
+        ))}
+      </div>
       {faltan && <div style={{ fontSize: 12, color: "var(--sub)" }}>Tocá un caso para completar lo que falta en su ficha.</div>}
 
       {filtrados.length === 0 && (
@@ -259,70 +233,19 @@ export default function TabCasos({ pas, casos, onEliminarCaso, onRestaurarCaso, 
         </div>
       )}
 
-      {/* ── Celular: filas de dos líneas ── */}
-      {esCelular && filtrados.length > 0 && (
-        <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "var(--r-md)", boxShadow: "var(--sh-1)", overflow: "hidden" }}>
-          {filtrados.map((c, i) => (
-            <Fragment key={c.id}>
-              <button type="button" onClick={() => alternar(c.id)} {...menuCaso(c)} aria-haspopup="dialog"
-                style={{ width: "100%", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "4px 10px", padding: "11px 14px", background: abiertoId === c.id ? "var(--card2)" : "none", border: "none", borderTop: i ? "1px solid var(--border)" : "none", textAlign: "left", cursor: "pointer", color: "var(--text)", font: "inherit" }}>
-                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{nombrePropio(c.asegurado) || "Sin nombre"}</span>
-                <span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{montoCaso(c) ? fmtMoney(montoCaso(c)) : ""}</span>
-                <span style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
-                  <EstadoPill estado={c.estado} size="sm" />
-                  <span style={{ fontSize: 12, color: "var(--muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.compania_aseguradora || ""}</span>
-                </span>
-                <span style={{ fontSize: 12 }}><Movimiento caso={c} /></span>
-                {esActivo(c) && tieneAccion(c) && (
-                  <span style={{ gridColumn: "1 / -1", fontSize: 13, color: "var(--sub)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {c.proxima_accion_vence && describirPlazo(c.proxima_accion_vence) && <b className="num" style={{ fontWeight: 600, color: TONO_PLAZO[describirPlazo(c.proxima_accion_vence).nivel], marginRight: 6 }}>{describirPlazo(c.proxima_accion_vence).texto}</b>}
-                    {c.proxima_accion.trim()}
-                  </span>
-                )}
-                {faltan && <span style={{ gridColumn: "1 / -1" }}>{faltantesDe(c)}</span>}
-              </button>
-            </Fragment>
+      {/* La fila común (ui/FilaAsunto): la misma en Hoy, Casos PAS y Expedientes, en compu y en celular */}
+      {filtrados.length > 0 && (
+        <div className="lista-plana lista-filas" style={{ boxShadow: "var(--sh-1)" }}>
+          {filtrados.map(c => (
+            <FilaAsunto key={c.id} onAbrir={() => alternar(c.id)} seleccionada={abiertoId === c.id} aria-haspopup="dialog" {...menuCaso(c)}
+              quien={nombrePropio(c.asegurado) || "Sin nombre"}
+              contexto={[c.compania_aseguradora || "Sin compañía", c.patente, etiquetaEtapa(c.estado)].filter(Boolean).join(" · ")}
+              sigue={esActivo(c) ? c.proxima_accion?.trim() : ""} sinSigue={esActivo(c) ? "Sin próxima acción" : etiquetaEtapa(c.estado)}
+              aviso={faltantesDe(c)} cuando={cuandoCaso(c)}
+              monto={montoCaso(c)} montoVacio={c.monto_a_definir ? "A definir" : null} />
           ))}
         </div>
       )}
-
-      {/* ── Compu: tabla ── */}
-      {!esCelular && filtrados.length > 0 && (
-        <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "var(--r-md)", boxShadow: "var(--sh-1)", overflow: "hidden" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", fontSize: 14 }}>
-            <CabeceraOrdenable columnas={COLUMNAS} orden={orden} ordenarPor={ordenarPor} pista />
-            <tbody>
-              {filtrados.map(c => {
-                const abierto = abiertoId === c.id;
-                const celda = { padding: "10px 14px", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: abierto ? "var(--card2)" : undefined };
-                return (
-                  <Fragment key={c.id}>
-                    <tr onClick={() => alternar(c.id)} {...menuCaso(c)} style={{ cursor: "pointer" }} className="fila-caso">
-                      <td style={celda}>
-                        <button type="button" aria-haspopup="dialog" onClick={e => { e.stopPropagation(); alternar(c.id); }}
-                          style={{ display: "block", background: "none", border: "none", padding: 0, font: "inherit", color: "var(--text)", fontWeight: 600, cursor: "pointer", textAlign: "left", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>
-                          {nombrePropio(c.asegurado) || "Sin nombre"}
-                        </button>
-                        <span style={{ display: "block", fontSize: 12, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis" }}>{[c.compania_aseguradora, c.patente].filter(Boolean).join(" · ") || "Sin compañía"}</span>
-                        {faltantesDe(c)}
-                      </td>
-                      <td style={celda}>
-                        <button type="button" onClick={e => menuEtapas(e, c)} aria-haspopup="menu" title="Mover a otra etapa"
-                          style={{ background: "none", border: "none", padding: 0, cursor: "pointer", font: "inherit", display: "inline-flex", alignItems: "center", gap: 4, color: "var(--muted)" }}>
-                          <EstadoPill estado={c.estado} size="sm" /><span aria-hidden="true" style={{ fontSize: 10 }}>▾</span>
-                        </button>
-                      </td>
-                      <td style={celda}><QueSigue caso={c} /></td>
-                      <td className="num" style={{ ...celda, textAlign: "right", fontWeight: 600 }}>{montoCaso(c) ? fmtMoney(montoCaso(c)) : <span style={{ color: "var(--muted)" }}>{c.monto_a_definir ? "A definir" : "—"}</span>}</td>
-                    </tr>
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
 
       {ficha && (
         <CasoOverlay ficha={ficha} setFicha={setFicha} casos={casos} todosLosPas={todosLosPas} onCasoLocal={onCasoLocal} darkMode={darkMode}

@@ -1,7 +1,6 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { useEsCelular } from "../hooks/useEsCelular.js";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCalendarioJudicial } from "../hooks/useCalendarioJudicial.js";
-import { fechaLocalISO } from "../utils/formatters.js";
+import { fechaLocalISO, describirPlazo, nombrePropio } from "../utils/formatters.js";
 import { habilesHasta } from "../utils/plazos.js";
 import { alpha } from "../utils/theme.js";
 import {
@@ -13,8 +12,8 @@ import { itemsExpediente } from "../utils/menus.js";
 import { propsMenu } from "./ui/MenuContextual.jsx";
 import Boton from "./ui/Boton.jsx";
 import Icono from "./ui/Icono.jsx";
-import ChipPendiente from "./expediente/ChipPendiente.jsx";
-import PlazoChip from "./ui/PlazoChip.jsx";
+import { describirPendiente } from "./expediente/ChipPendiente.jsx";
+import FilaAsunto, { cuandoCorto, caratulaCorta } from "./ui/FilaAsunto.jsx";
 import FichaExpediente from "./expediente/FichaExpediente.jsx";
 import BandejaNovedades from "./expediente/BandejaNovedades.jsx";
 import { Toast } from "./casoDetalleComponents.jsx";
@@ -30,21 +29,10 @@ function PillEstado({ estado }) {
   );
 }
 
-// Carátula · Qué sigue · Cliente (el estado va junto a la carátula, solo si no es Activo)
-const COLS_ESCRITORIO = "minmax(0, 1.2fr) minmax(0, 1fr) 170px";
-
-// Próxima acción cargada pero sin fecha
-const SinFecha = () => (
-  <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap", padding: "2px 8px", borderRadius: "var(--r-xs)", color: "var(--muted)", background: alpha("var(--muted)", 14) }}>Sin fecha</span>
-);
-
 const COLUMNAS = ESTADOS_EXPEDIENTE.map(e => ({ key: e.k, label: e.l, cabecera: <PillEstado estado={e.k} /> }));
-
-const juzgadoDe = e => [e.fuero, e.juzgado && `Juzg. ${e.juzgado}`, e.numero && `Expte. ${e.numero}`].filter(Boolean).join(" · ");
 
 // pegarNovedad: número que cambia cuando se pide "Pegar novedad" desde el buscador
 export default function TabExpedientes({ abrirId, onAbierto, pegarNovedad = 0 }) {
-  const esCelular = useEsCelular();
   const cal = useCalendarioJudicial();
   const [expedientes, setExpedientes] = useState(null); // null = cargando
   const [plazos, setPlazos] = useState([]);
@@ -86,9 +74,9 @@ export default function TabExpedientes({ abrirId, onAbierto, pegarNovedad = 0 })
     const accion = e.proxima_accion?.trim();
     const fa = accion && e.proxima_accion_vence ? String(e.proxima_accion_vence).slice(0, 10) : null;
     if (p && (!accion || (fp && (!fa || fp < fa)))) {
-      return { fecha: fp, texto: p.tipo === "escrito" ? `Escrito: ${p.titulo}` : p.titulo, chip: <ChipPendiente pendiente={p} cal={cal} jurisdiccion={e.jurisdiccion} /> };
+      return { fecha: fp, texto: p.tipo === "escrito" ? `Escrito: ${p.titulo}` : p.titulo, cuando: cuandoCorto(describirPendiente(p, cal, e.jurisdiccion)) };
     }
-    if (accion) return { fecha: fa, texto: accion, chip: fa ? <PlazoChip vence={fa} /> : <SinFecha /> };
+    if (accion) return { fecha: fa, texto: accion, cuando: fa ? cuandoCorto(describirPlazo(fa)) : { texto: "sin fecha", nivel: "tranquilo" } };
     return null;
   };
   const pendientesDe = id => plazos.filter(p => p.expediente_id === id && p.estado === "pendiente");
@@ -153,18 +141,6 @@ export default function TabExpedientes({ abrirId, onAbierto, pegarNovedad = 0 })
     );
   };
 
-  // Chip de vencimiento + qué hay que hacer (dos renglones como máximo; en celular, uno)
-  const proximoTexto = (e, renglones = 2) => {
-    const q = queSigue(e);
-    if (!q) return <span style={{ fontSize: 13, color: "var(--muted)" }}>Sin próxima acción</span>;
-    return (
-      <span style={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "flex-start", minWidth: 0 }}>
-        {q.chip}
-        <span style={{ fontSize: 13, color: "var(--sub)", maxWidth: "100%", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: renglones, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>{q.texto}</span>
-      </span>
-    );
-  };
-
   return (
     <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
@@ -223,41 +199,21 @@ export default function TabExpedientes({ abrirId, onAbierto, pegarNovedad = 0 })
         </div>
       )}
 
+      {/* La fila común (ui/FilaAsunto): carátula corta en minúscula (la completa sigue en la ficha), qué sigue y cuándo */}
       {filtro !== "novedades" && lista.length > 0 && (
-        <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "var(--r-md)", boxShadow: "var(--sh-1)", overflow: "hidden" }}>
-          {!esCelular && (
-            <div style={{ display: "grid", gridTemplateColumns: COLS_ESCRITORIO, gap: 16, padding: "9px 14px", background: "var(--card2)", borderBottom: "1px solid var(--border)", fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--muted)" }}>
-              <span>Carátula</span><span>Qué sigue</span><span>Cliente</span>
-            </div>
-          )}
-          {lista.map((e, i) => (
-            <Fragment key={e.id}>
-              <button type="button" className="fila-caso" onClick={() => setFicha({ id: e.id })} {...propsMenu(() => menuExp(e))}
-                style={{ width: "100%", display: "grid", gridTemplateColumns: esCelular ? "minmax(0, 1fr)" : COLS_ESCRITORIO, gap: esCelular ? 8 : 16, alignItems: esCelular ? "start" : "center",
-                  padding: esCelular ? "12px 14px" : "11px 14px", background: "none", border: "none", borderTop: i ? "1px solid var(--border)" : "none", textAlign: "left", cursor: "pointer", color: "var(--text)", font: "inherit" }}>
-                <span style={{ minWidth: 0 }}>
-                  {/* La carátula entera en dos renglones: cortada en uno, todas quedaban en "APELLIDO C/ …" */}
-                  <span style={{ fontWeight: 600, fontSize: esCelular ? 15 : 14, lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>{e.caratula}</span>
-                  <span style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2, fontSize: 12, color: "var(--muted)", minWidth: 0 }}>
-                    {/* El estado solo cuando no es Activo: repetido en todas las filas no decía nada */}
-                    {e.estado && e.estado !== "activo" && <PillEstado estado={e.estado} />}
-                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {juzgadoDe(e) || "—"}{esCelular && e.cliente_nombre ? ` · ${e.cliente_nombre}` : ""}
-                    </span>
-                  </span>
-                </span>
-                {esCelular
-                  ? proximoTexto(e, 1)
-                  : <>
-                      {proximoTexto(e)}
-                      <span style={{ fontSize: 14, color: "var(--sub)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "flex", alignItems: "center", gap: 6 }}>
-                        {e.cliente_nombre || "—"}
-                        {e.visible_cliente && <span title="Visible para el cliente" style={{ color: "var(--ok)", fontSize: 11, fontWeight: 700 }}>· visible</span>}
-                      </span>
-                    </>}
-              </button>
-            </Fragment>
-          ))}
+        <div className="lista-plana lista-filas" style={{ boxShadow: "var(--sh-1)" }}>
+          {lista.map(e => {
+            const { partes, objeto } = caratulaCorta(e.caratula);
+            const q = queSigue(e);
+            // El estado solo cuando no es Activo: repetido en todas las filas no decía nada
+            const estado = e.estado && e.estado !== "activo" ? estadoExpediente(e.estado).l : "";
+            return (
+              <FilaAsunto key={e.id} onAbrir={() => setFicha({ id: e.id })} seleccionada={ficha?.id === e.id} {...propsMenu(() => menuExp(e))}
+                title={e.caratula}
+                quien={partes} contexto={[objeto, estado, nombrePropio(e.cliente_nombre), e.visible_cliente && "visible al cliente"].filter(Boolean).join(" · ")}
+                sigue={q?.texto} cuando={q?.cuando} />
+            );
+          })}
         </div>
       )}
 
