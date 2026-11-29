@@ -146,6 +146,12 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-11-29 — Expedientes con vencimiento a la vista y montos enteros en Casos (rama `arreglos-expedientes-montos`)
+*   **Expedientes** (`TabExpedientes.jsx`): la lista solo miraba la tabla `plazos`, así que la fecha de la próxima acción (`proxima_accion_vence`, la misma que llega a Hoy) no se veía y no ordenaba. Ahora "Qué sigue" toma lo que vence antes entre la próxima acción y los plazos/escritos pendientes, con su chip (`PlazoChip` / `ChipPendiente`, o "Sin fecha"), y la lista ordena por eso: con fecha, sin fecha, sin nada.
+*   La carátula se ve entera en dos renglones (antes cortada en uno: "APELLIDO C/ …"). Se sacó la columna Estado, que repetía "Activo" en todas las filas: el estado aparece junto al juzgado solo cuando no es Activo. En celular la fila suma el chip y la próxima acción en un renglón.
+*   **Casos PAS** (`TabCasos.jsx`): la columna Monto pasó de 14 % a 128 px fijos y "Qué sigue" se queda con el resto. Con la ficha abierta al costado el monto quedaba en ~60 px y se leía "$1.750.0…".
+*   Probado contra la base real (solo mirando): 1440 px con y sin la ficha abierta (52 montos, ninguno cortado) y celular a 375 px (sin desborde). `npm run build` sin errores.
+
 ### 2026-11-29 — Para hacer: el detalle ya no se aplasta en escritorio (rama `fix-para-hacer-botones`)
 *   El arreglo del 25/11 (columna de acciones a `max-content`) dejaba el detalle en ~27 px en las filas con Posponer + Reiteré hoy + WhatsApp: el texto salía letra por letra en vertical y la lista medía 8.315 px. La grilla le daba el espacio libre a los botones antes que al detalle (`1fr` con mínimo 0).
 *   `index.css`: el detalle tiene un piso de 200 px (`minmax(200px, 1fr)`), los botones de `.ft-acciones` bajan de renglón si no entran, y las filas pasan a tres renglones con la lista por debajo de 860 px (antes 640). Hoy usa hasta 1200 px y la lista mide ~730 junto a "Por cobrar", así que en escritorio usa siempre la vista en renglones; la de una línea queda para listas más anchas.
