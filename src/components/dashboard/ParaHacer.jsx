@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fechaLocalISO, sumarDias, DIAS_VENCIDO_GRAVE } from "../../utils/formatters.js";
+import { fechaLocalISO, sumarDias } from "../../utils/formatters.js";
 import { itemsCaso, itemsExpediente } from "../../utils/menus.js";
 import ChipPendiente from "../expediente/ChipPendiente.jsx";
 import Ilustracion from "../ui/Ilustracion.jsx";
@@ -28,11 +28,16 @@ const ALTO_LISTA = 720;
 const leer = () => { try { return localStorage.getItem("paraHacer:proximos") === "1"; } catch { return false; } };
 const guardar = v => { try { localStorage.setItem("paraHacer:proximos", v ? "1" : "0"); } catch { /* sin storage */ } };
 
-// Para hacer: una lista compacta con Vencidas y Para hoy a la vista, cada grupo con su banda; abajo, plegado, lo de los próximos días
-// y lo que no tiene plazo. foco ("atras" | "hoy") deja solo ese grupo (lo eligen los filtros del encabezado de Hoy).
+// Atrasados muestra los más viejos y el resto plegado, para no tapar lo de la semana
+const ATRASADOS_A_LA_VISTA = 3;
+
+// Para hacer: la urgencia es un lugar. Tres grupos en el orden en que se trabaja: Para hoy (si se hace, no pasa a atrasado),
+// Atrasados (del más viejo al más nuevo) y Esta semana. El rojo queda en el encabezado de Atrasados y en los días de cada fila.
+// Abajo, plegado, lo que viene después y lo que no tiene plazo.
 // Tocar una fila abre el caso o el expediente; el tilde (Hecho) y Posponer están en cada fila.
-export default function ParaHacer({ tareas, cal, foco = null, onQuitarFoco, onAbrir, onHecho, onPosponer, onReiterar }) {
+export default function ParaHacer({ tareas, cal, onAbrir, onHecho, onPosponer, onReiterar }) {
   const [verProximos, setVerProximos] = useState(leer);
+  const [verAtrasados, setVerAtrasados] = useState(false);
   const lista = useRef(null);
 
   // J desde cualquier lugar de Hoy (sin estar escribiendo ni con una ficha o ventana abierta) enfoca la primera fila;
@@ -50,13 +55,13 @@ export default function ParaHacer({ tareas, cal, foco = null, onQuitarFoco, onAb
   }, []);
   const hoy = fechaLocalISO();
   const grupos = useMemo(() => agruparPorCaso(tareas), [tareas]);
-  const deHoy = grupos.filter(g => g.vence && g.vence <= hoy);
-  const proximos = grupos.filter(g => !g.vence || g.vence > hoy);
-  // Crítico: vencido hace 30 días o más, en su propia banda arriba de todo
-  const limiteGrave = sumarDias(hoy, -DIAS_VENCIDO_GRAVE);
-  const criticas = deHoy.filter(g => g.vence <= limiteGrave);
-  const atrasadas = deHoy.filter(g => g.vence < hoy && g.vence > limiteGrave);
-  const paraHoy = deHoy.filter(g => g.vence === hoy);
+  const finSemana = sumarDias(hoy, 7);
+  const paraHoy = grupos.filter(g => g.vence === hoy);
+  const atrasadas = grupos.filter(g => g.vence && g.vence < hoy); // agruparPorCaso ya los deja del más viejo al más nuevo
+  const semana = grupos.filter(g => g.vence && g.vence > hoy && g.vence <= finSemana);
+  const proximos = grupos.filter(g => !g.vence || g.vence > finSemana);
+  const atrasadasVisibles = verAtrasados ? atrasadas : atrasadas.slice(0, ATRASADOS_A_LA_VISTA);
+  const atrasadasOcultas = atrasadas.length - ATRASADOS_A_LA_VISTA;
 
   const abrir = g => onAbrir(g.tareas[0]);
   const fila = g => {
@@ -69,37 +74,42 @@ export default function ParaHacer({ tareas, cal, foco = null, onQuitarFoco, onAb
         onHecho={onHecho} onPosponer={onPosponer} onReiterar={onReiterar} />
     );
   };
-  const bandas = [["Crítico · más de 30 días", criticas, "var(--bad)", "atras", true], ["Vencidas", atrasadas, "var(--bad)", "atras"], ["Para hoy", paraHoy, "var(--warn)", "hoy"]]
-    .filter(([, lista, , k]) => lista.length && (!foco || foco === k));
+  // [título, filas a la vista, total, tono del encabezado]: solo Atrasados va en rojo
+  const bandas = [
+    ["Para hoy", paraHoy, paraHoy.length, "var(--text)"],
+    ["Atrasados", atrasadasVisibles, atrasadas.length, "var(--bad)"],
+    ["Esta semana", semana, semana.length, "var(--muted)"],
+  ].filter(([, , total]) => total > 0);
+  const alDia = paraHoy.length + atrasadas.length === 0;
 
   return (
     <section ref={lista} className="lista-filas" aria-label="Para hacer">
-      {deHoy.length === 0 && (
+      {alDia && (
         <div style={{ padding: "24px 16px", textAlign: "center", color: "var(--sub)", fontSize: 14 }}>
           <Ilustracion nombre="listo" size={72} style={{ margin: "0 auto 8px" }} />
-          Nada vencido ni para hoy.
+          Nada atrasado ni para hoy.
         </div>
       )}
-      {deHoy.length > 0 && (
+      {bandas.length > 0 && (
         <div className="lista-scroll" style={{ maxHeight: ALTO_LISTA, overflowY: "auto" }}>
-          {bandas.map(([titulo, lista, color, , critica], i) => (
-            <div key={titulo} className={critica ? "banda-critica" : undefined} style={i ? { borderTop: "1px solid var(--border)" } : undefined}>
-              <div className="banda" style={{ "--tono": color }}><span>{titulo}</span><span className="num">{lista.length}</span></div>
-              {lista.map(fila)}
+          {bandas.map(([titulo, filas, total, tono], i) => (
+            <div key={titulo} style={i || alDia ? { borderTop: "1px solid var(--border)" } : undefined}>
+              <div className="banda" style={{ "--tono": tono }}><span>{titulo}</span><span className="num">{total}</span></div>
+              {filas.map(fila)}
+              {titulo === "Atrasados" && atrasadasOcultas > 0 && (
+                <button type="button" className="link-sutil" onClick={() => setVerAtrasados(v => !v)} aria-expanded={verAtrasados} style={{ padding: "10px 18px" }}>
+                  {verAtrasados ? `Ver solo los ${ATRASADOS_A_LA_VISTA} más viejos` : `Ver ${atrasadasOcultas === 1 ? "el atrasado restante" : `los ${atrasadasOcultas} atrasados restantes`}`}
+                </button>
+              )}
             </div>
           ))}
         </div>
       )}
 
-      {foco && onQuitarFoco && (
-        <div style={{ borderTop: "1px solid var(--border)", padding: "4px 14px" }}>
-          <button type="button" className="link-sutil" onClick={onQuitarFoco}>Ver todo</button>
-        </div>
-      )}
-      {!foco && proximos.length > 0 && (
+      {proximos.length > 0 && (
         <div style={{ borderTop: "1px solid var(--border)" }}>
           <button type="button" className="link-sutil" onClick={() => { setVerProximos(v => { guardar(!v); return !v; }); }} aria-expanded={verProximos} style={{ padding: "12px 18px" }}>
-            {verProximos ? "Ocultar" : "Ver"} los próximos días y sin plazo ({proximos.length})
+            {verProximos ? "Ocultar" : "Ver"} lo que viene después y sin plazo ({proximos.length})
           </button>
           {verProximos && <div className="lista-scroll" style={{ maxHeight: ALTO_LISTA, overflowY: "auto" }}>{proximos.map(fila)}</div>}
         </div>
