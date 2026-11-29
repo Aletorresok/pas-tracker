@@ -14,6 +14,7 @@ import { propsMenu } from "./ui/MenuContextual.jsx";
 import Boton from "./ui/Boton.jsx";
 import Icono from "./ui/Icono.jsx";
 import ChipPendiente from "./expediente/ChipPendiente.jsx";
+import PlazoChip from "./ui/PlazoChip.jsx";
 import FichaExpediente from "./expediente/FichaExpediente.jsx";
 import BandejaNovedades from "./expediente/BandejaNovedades.jsx";
 import { Toast } from "./casoDetalleComponents.jsx";
@@ -28,6 +29,14 @@ function PillEstado({ estado }) {
     </span>
   );
 }
+
+// Carátula · Qué sigue · Cliente (el estado va junto a la carátula, solo si no es Activo)
+const COLS_ESCRITORIO = "minmax(0, 1.2fr) minmax(0, 1fr) 170px";
+
+// Próxima acción cargada pero sin fecha
+const SinFecha = () => (
+  <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap", padding: "2px 8px", borderRadius: "var(--r-xs)", color: "var(--muted)", background: alpha("var(--muted)", 14) }}>Sin fecha</span>
+);
 
 const COLUMNAS = ESTADOS_EXPEDIENTE.map(e => ({ key: e.k, label: e.l, cabecera: <PillEstado estado={e.k} /> }));
 
@@ -68,6 +77,20 @@ export default function TabExpedientes({ abrirId, onAbierto, pegarNovedad = 0 })
 
   const hoy = fechaLocalISO();
   const proximo = useMemo(() => proximoPorExpediente(plazos), [plazos]);
+
+  // Qué sigue en cada expediente: lo que vence antes entre su próxima acción (con su fecha) y sus plazos o escritos pendientes.
+  // Es lo mismo que lleva a Hoy; antes la lista solo miraba los plazos y la fecha de la próxima acción no se veía.
+  const queSigue = e => {
+    const p = proximo.get(e.id);
+    const fp = p ? fechaClave(p) : null;
+    const accion = e.proxima_accion?.trim();
+    const fa = accion && e.proxima_accion_vence ? String(e.proxima_accion_vence).slice(0, 10) : null;
+    if (p && (!accion || (fp && (!fa || fp < fa)))) {
+      return { fecha: fp, texto: p.tipo === "escrito" ? `Escrito: ${p.titulo}` : p.titulo, chip: <ChipPendiente pendiente={p} cal={cal} jurisdiccion={e.jurisdiccion} /> };
+    }
+    if (accion) return { fecha: fa, texto: accion, chip: fa ? <PlazoChip vence={fa} /> : <SinFecha /> };
+    return null;
+  };
   const pendientesDe = id => plazos.filter(p => p.expediente_id === id && p.estado === "pendiente");
   // Plazo esta semana: vence en 5 días hábiles o menos (o ya venció)
   const plazoSemana = e => pendientesDe(e.id).some(p => p.tipo === "plazo" && p.vence && habilesHasta(p.vence, hoy, cal, e.jurisdiccion) <= 5);
@@ -89,8 +112,10 @@ export default function TabExpedientes({ abrirId, onAbierto, pegarNovedad = 0 })
     return expedientes
       .filter(f)
       .filter(e => !q || [e.caratula, e.cliente_nombre, e.contraparte, e.numero, e.juzgado].some(v => (v || "").toLowerCase().includes(q)))
-      // Primero lo que vence antes; los que no tienen nada pendiente, al final
-      .sort((a, b) => (fechaClave(proximo.get(a.id) || {}) || "9999") < (fechaClave(proximo.get(b.id) || {}) || "9999") ? -1 : 1);
+      // Primero lo que vence antes; después lo que tiene próxima acción sin fecha; los que no tienen nada, al final
+      .map(e => ({ e, clave: (q => (q ? q.fecha || "9998" : "9999"))(queSigue(e)) }))
+      .sort((a, b) => (a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0))
+      .map(x => x.e);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expedientes, plazos, filtro, busqueda, cal]);
 
@@ -128,13 +153,14 @@ export default function TabExpedientes({ abrirId, onAbierto, pegarNovedad = 0 })
     );
   };
 
-  const proximoTexto = e => {
-    const p = proximo.get(e.id);
-    if (!p) return <span style={{ fontSize: 12, color: "var(--muted)" }}>{e.proxima_accion || "Sin plazos"}</span>;
+  // Chip de vencimiento + qué hay que hacer (dos renglones como máximo; en celular, uno)
+  const proximoTexto = (e, renglones = 2) => {
+    const q = queSigue(e);
+    if (!q) return <span style={{ fontSize: 13, color: "var(--muted)" }}>Sin próxima acción</span>;
     return (
-      <span style={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "flex-start", minWidth: 0 }}>
-        <ChipPendiente pendiente={p} cal={cal} jurisdiccion={e.jurisdiccion} />
-        <span style={{ fontSize: 12, color: "var(--muted)", maxWidth: "100%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.tipo === "escrito" ? `Escrito: ${p.titulo}` : p.titulo}</span>
+      <span style={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "flex-start", minWidth: 0 }}>
+        {q.chip}
+        <span style={{ fontSize: 13, color: "var(--sub)", maxWidth: "100%", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: renglones, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>{q.texto}</span>
       </span>
     );
   };
@@ -200,32 +226,34 @@ export default function TabExpedientes({ abrirId, onAbierto, pegarNovedad = 0 })
       {filtro !== "novedades" && lista.length > 0 && (
         <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "var(--r-md)", boxShadow: "var(--sh-1)", overflow: "hidden" }}>
           {!esCelular && (
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 200px 170px 120px", gap: 12, padding: "9px 14px", background: "var(--card2)", borderBottom: "1px solid var(--border)", fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--muted)" }}>
-              <span>Carátula</span><span>Próximo</span><span>Cliente</span><span>Estado</span>
+            <div style={{ display: "grid", gridTemplateColumns: COLS_ESCRITORIO, gap: 16, padding: "9px 14px", background: "var(--card2)", borderBottom: "1px solid var(--border)", fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--muted)" }}>
+              <span>Carátula</span><span>Qué sigue</span><span>Cliente</span>
             </div>
           )}
           {lista.map((e, i) => (
             <Fragment key={e.id}>
               <button type="button" className="fila-caso" onClick={() => setFicha({ id: e.id })} {...propsMenu(() => menuExp(e))}
-                style={{ width: "100%", display: "grid", gridTemplateColumns: esCelular ? "minmax(0, 1fr) auto" : "minmax(0, 1fr) 200px 170px 120px", gap: esCelular ? "4px 10px" : 12, alignItems: "center",
-                  padding: "11px 14px", background: "none", border: "none", borderTop: i ? "1px solid var(--border)" : "none", textAlign: "left", cursor: "pointer", color: "var(--text)", font: "inherit" }}>
+                style={{ width: "100%", display: "grid", gridTemplateColumns: esCelular ? "minmax(0, 1fr)" : COLS_ESCRITORIO, gap: esCelular ? 8 : 16, alignItems: esCelular ? "start" : "center",
+                  padding: esCelular ? "12px 14px" : "11px 14px", background: "none", border: "none", borderTop: i ? "1px solid var(--border)" : "none", textAlign: "left", cursor: "pointer", color: "var(--text)", font: "inherit" }}>
                 <span style={{ minWidth: 0 }}>
-                  <span style={{ display: "block", fontWeight: 600, fontSize: esCelular ? 15 : 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.caratula}</span>
-                  <span style={{ display: "block", fontSize: 12, color: "var(--muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {juzgadoDe(e) || "—"}{esCelular && e.cliente_nombre ? ` · ${e.cliente_nombre}` : ""}
+                  {/* La carátula entera en dos renglones: cortada en uno, todas quedaban en "APELLIDO C/ …" */}
+                  <span style={{ fontWeight: 600, fontSize: esCelular ? 15 : 14, lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>{e.caratula}</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2, fontSize: 12, color: "var(--muted)", minWidth: 0 }}>
+                    {/* El estado solo cuando no es Activo: repetido en todas las filas no decía nada */}
+                    {e.estado && e.estado !== "activo" && <PillEstado estado={e.estado} />}
+                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {juzgadoDe(e) || "—"}{esCelular && e.cliente_nombre ? ` · ${e.cliente_nombre}` : ""}
+                    </span>
                   </span>
                 </span>
                 {esCelular
-                  ? <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
-                      {proximo.get(e.id) ? <ChipPendiente pendiente={proximo.get(e.id)} cal={cal} jurisdiccion={e.jurisdiccion} /> : <PillEstado estado={e.estado} />}
-                    </span>
+                  ? proximoTexto(e, 1)
                   : <>
                       {proximoTexto(e)}
                       <span style={{ fontSize: 14, color: "var(--sub)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "flex", alignItems: "center", gap: 6 }}>
                         {e.cliente_nombre || "—"}
                         {e.visible_cliente && <span title="Visible para el cliente" style={{ color: "var(--ok)", fontSize: 11, fontWeight: 700 }}>· visible</span>}
                       </span>
-                      <PillEstado estado={e.estado} />
                     </>}
               </button>
             </Fragment>

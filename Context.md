@@ -146,6 +146,12 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-11-29 — Expedientes con vencimiento a la vista y montos enteros en Casos (rama `arreglos-expedientes-montos`)
+*   **Expedientes** (`TabExpedientes.jsx`): la lista solo miraba la tabla `plazos`, así que la fecha de la próxima acción (`proxima_accion_vence`, la misma que llega a Hoy) no se veía y no ordenaba. Ahora "Qué sigue" toma lo que vence antes entre la próxima acción y los plazos/escritos pendientes, con su chip (`PlazoChip` / `ChipPendiente`, o "Sin fecha"), y la lista ordena por eso: con fecha, sin fecha, sin nada.
+*   La carátula se ve entera en dos renglones (antes cortada en uno: "APELLIDO C/ …"). Se sacó la columna Estado, que repetía "Activo" en todas las filas: el estado aparece junto al juzgado solo cuando no es Activo. En celular la fila suma el chip y la próxima acción en un renglón.
+*   **Casos PAS** (`TabCasos.jsx`): la columna Monto pasó de 14 % a 128 px fijos y "Qué sigue" se queda con el resto. Con la ficha abierta al costado el monto quedaba en ~60 px y se leía "$1.750.0…".
+*   Probado contra la base real (solo mirando): 1440 px con y sin la ficha abierta (52 montos, ninguno cortado) y celular a 375 px (sin desborde). `npm run build` sin errores.
+
 ### 2026-11-14 — Arreglos de la revisión de uso (rama `arreglos-qol`)
 *   **Saludo de WhatsApp**: `primerNombre` (`utils/formatters.js`) busca el nombre de pila en una lista de nombres comunes (los casos vienen como "APELLIDO(S) NOMBRE(S)"; si la primera palabra es el único nombre conocido, la toma: "ALAN DIAZ"). Sin coincidencia, saltea el apellido (una palabra más si empieza con partícula, "DELLA GIUSTINA", o si son 4 palabras). Antes tomaba siempre la segunda palabra ("Hola Godoy", "Giustina, tu productor"). La tarjeta de Hoy (`TarjetaCaso.jsx`) usaba la primera palabra ("Hola Guzman") y ahora usa la misma función.
 *   **Aviso "sigue en Iniciado… lo ven atrasado"**: `estadoSugerido` (`utils/vistaCliente.js`) sugería "Reclamado" por la fecha de inicio del reclamo, que se carga sola al pasar a Iniciado; ahora mira `fecha_reclamo` (primer pedido de respuesta).
