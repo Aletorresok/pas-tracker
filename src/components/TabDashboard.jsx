@@ -8,18 +8,16 @@ import ConsultasWeb from "./dashboard/ConsultasWeb.jsx";
 import AgendaHoy from "./dashboard/AgendaHoy.jsx";
 import CintaSemana from "./dashboard/CintaSemana.jsx";
 import RecepcionHoy from "./dashboard/RecepcionHoy.jsx";
-import MiDia from "./dashboard/MiDia.jsx";
 import { cargarExpedientes, cargarPlazosPendientes, fechaClave, expedienteAbierto, tareasDeExpedientes, completarAccionExpediente, posponerAccionExpediente } from "../utils/expedientes.js";
 import { useCalendarioJudicial } from "../hooks/useCalendarioJudicial.js";
 import CasoOverlay from "./caso/CasoOverlay.jsx";
 import Toast from "./caso/Toast.jsx";
 import { registrarReiteracion, completarAccion, posponerAccion } from "../utils/storage.js";
 import { useMargenes } from "../utils/margenes.js";
-import { contarParaRutina, contactosDeHoy } from "../utils/medidasRutina.js";
 
 // Hoy: lo que entró (documentación del cliente, casos del portal), lo que hay que hacer, la plata que falta entrar,
-// la agenda y, abajo, Mi día (rutina + prospección). Los números del estudio están en Finanzas y Análisis.
-export default function TabDashboard({ pas, casos, derivadores, descartados = {}, historial, darkMode, pasManuales = [], onCasoLocal, onIrA, onAbrirExpediente }) {
+// y la agenda. (Mi día, con la rutina, se sacó el 29/11: no se usaba.) Los números del estudio están en Finanzas y Análisis.
+export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], onCasoLocal, onIrA, onAbrirExpediente }) {
   const todosLosPas = useMemo(() => [...pas, ...pasManuales], [pas, pasManuales]);
   const allCasos = useMemo(() => aplanarCasos(casos, todosLosPas), [casos, todosLosPas]);
   const margenes = useMargenes();
@@ -56,7 +54,6 @@ export default function TabDashboard({ pas, casos, derivadores, descartados = {}
   const tareas = useMemo(() => [...tareasCasos, ...tareasPlazos, ...tareasExpedientes]
     .sort((a, b) => (a.vence || "9999-12-31").localeCompare(b.vence || "9999-12-31")), [tareasCasos, tareasPlazos, tareasExpedientes]);
   const cobros = useMemo(() => cobrosPendientes(allCasos), [allCasos]);
-  const conteo = useMemo(() => contarParaRutina({ contactos: contactosDeHoy(historial), tareas: tareasCasos, allCasos }), [historial, tareasCasos, allCasos]);
   const nuevos = useMemo(() => allCasos
     .filter(c => c.origen === "portal" && !c.revisado_en)
     .sort((a, b) => String(b.created_at || b.fecha_derivacion || "").localeCompare(String(a.created_at || a.fecha_derivacion || ""))), [allCasos]);
@@ -132,8 +129,6 @@ export default function TabDashboard({ pas, casos, derivadores, descartados = {}
           <AgendaHoy allCasos={allCasos} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId })} />
         </div>
       </div>
-
-      <MiDia conteo={conteo} allCasos={allCasos} historial={historial} derivadores={derivadores} descartados={descartados} onIrA={onIrA} />
 
       {abierto && (
         <CasoOverlay ficha={abierto} setFicha={setAbierto} casos={casos} todosLosPas={todosLosPas} onCasoLocal={onCasoLocal} darkMode={darkMode} />

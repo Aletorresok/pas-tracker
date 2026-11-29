@@ -27,8 +27,8 @@
 *   `components/BuscadorGlobal.jsx` — Ctrl/Cmd+K: casos (asegurado, patente, DNI, siniestro, compañía, PAS) y PAS (cargados + búsqueda en los 51 mil contactos).
 
 **Pestañas del estudio**
-*   `TabDashboard.jsx` (**Hoy**) — título con lo que hay para hacer ("Tenés 3 para hoy y 9 atrasadas"), Documentación recibida, Nuevos del portal, dos columnas: Para hacer en lista compacta (izquierda) · Por cobrar + Agenda (derecha), y abajo **Mi día** (rutina + prospección). Sin KPIs (están en Finanzas y Análisis).
-    *   `dashboard/RecepcionHoy.jsx` · `NuevosPortal.jsx` · `ParaHacer.jsx` (una tarjeta por caso con todos sus pendientes, `TarjetaCaso.jsx`; grupos Para hoy · Atrasados (3 a la vista, el resto plegado) · Esta semana, y plegado "lo que viene después y sin plazo"; acciones rápidas Hecho + nueva acción, Posponer, Reiteré hoy) · `CobrosResumen.jsx` · `AgendaHoy.jsx` (14 días) · `MiDia.jsx` (bloques del día con el de ahora resaltado; los ítems medibles se tildan solos: `utils/medidasRutina.js`).
+*   `TabDashboard.jsx` (**Hoy**) — título con lo que hay para hacer ("Tenés 3 para hoy y 9 atrasadas"), Documentación recibida, Nuevos del portal, dos columnas: Para hacer en lista compacta (izquierda) · Por cobrar + Agenda (derecha),. Sin KPIs (están en Finanzas y Análisis).
+    *   `dashboard/RecepcionHoy.jsx` · `NuevosPortal.jsx` · `ParaHacer.jsx` (una tarjeta por caso con todos sus pendientes, `TarjetaCaso.jsx`; grupos Para hoy · Atrasados (3 a la vista, el resto plegado) · Esta semana, y plegado "lo que viene después y sin plazo"; acciones rápidas Hecho + nueva acción, Posponer, Reiteré hoy) · `CobrosResumen.jsx` · `AgendaHoy.jsx` (14 días).
 *   `TabCasos.jsx` (**Casos**) — tabla con chips (Activos, Todos, Sin DNI, por estado), orden, filas de dos líneas en celular. Botón **Papelera** (`casos/Papelera.jsx`: casos eliminados de los últimos 30 días con "Recuperar").
     *   `casos/FilaExpandida.jsx` — edición rápida con autoguardado (estado, próxima acción + plazo, DNI, mensaje al cliente, montos) + "Avisar por WhatsApp".
 *   `TabProspeccion.jsx` (**Contactos**; la clave interna sigue siendo `prospeccion`) — Sin contactar (orden por defecto: teléfono, alfanumérico; `TabContactos.jsx`, paginado en servidor), Contactados / Descartados (`prospeccion/ListaContactados.jsx`); fila `PASCard.jsx` con botón Registrar (y Mail si no tiene teléfono); registrar contacto `ContactModal.jsx`.
@@ -145,6 +145,11 @@
 - [ ] Faltan claves primarias/índices documentados en `schema.sql` (el export no los incluyó).
 
 ## 📝 Registro de Cambios
+
+### 2026-11-29 — Afuera la rutina (rama `hoy-agrupado`)
+*   A pedido del usuario (no la usa): sale **Mi día** de Hoy y la pestaña **Rutina** de Ajustes. Borrados `dashboard/MiDia.jsx`, `rutina/EditorRutina.jsx`, `rutina/ChecklistRutina.jsx` y `utils/medidasRutina.js`. Ajustes abre en Objetivos.
+*   **Objetivos** se quedan (Ajustes y Análisis → Resumen). La métrica "Rutina cumplida" (`objetivos.js`, `retirada: true`) ya no se ofrece para objetivos nuevos; un objetivo viejo con esa métrica se sigue calculando. `useRutina`/`utils/rutina.js` siguen porque cargan los objetivos.
+*   Las tablas `rutina_items`, `rutina_registro` y `dias_escuela` quedan en la base (y en la copia de seguridad), sin uso en pantalla.
 
 ### 2026-11-29 — Hoy agrupado: Para hoy, Atrasados, Esta semana (rama `hoy-agrupado`)
 *   Primer cambio aprobado de la propuesta de rediseño (`Diagnostico ATG Lex 2026-11-29/propuesta`). La urgencia pasa a ser un lugar y no un color: 31 de 32 filas en rojo hacían que el rojo no avisara nada.
