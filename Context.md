@@ -146,6 +146,12 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-11-29 — Arreglos del Portal de productores (rama `arreglos-portal`)
+*   **Lista compacta**: `PortalHome.jsx` tiene vista "Lista" (filas con nombre · compañía, etapa y lo que sigue, componente `FilaCaso`) y "Tarjetas". Se recuerda en `localStorage` (`portal-vista`); si el PAS no eligió, lista con más de 6 casos. Al tocar una fila se abre la tarjeta con `PortalCasoCard incrustada` (sin repetir nombre, etapa ni "qué sigue"). `queSigue` se exporta desde `PortalCasoCard.jsx`.
+*   **Estadísticas por compañía** (`GraficoCompanias.jsx`, modo portal = `mostrarCasos={false}`): arranca en la compañía con más datos, muestra solo los números que tienen dato (con "Todavía pocos casos de esta compañía para estimar el resto" si falta un plazo), no lista compañías sin ningún número y usa textos para el PAS ("Se cobró de lo reclamado", "Ofrecieron sin ir a mediación"). Nueva prop `soloPlazos`: la demo (`/portal/demo`) muestra solo días, sin porcentajes de resultado (Código de Ética). En la compu las estadísticas van en la columna derecha (debajo de "Próximos cobros", que deja de ser fija); en el celular, debajo de los casos (clase `.solo-movil`).
+*   **Nombres de compañía**: `nombreVisible` (`utils/companias.js`) devuelve el nombre de `COMPANIAS_CONOCIDAS` aunque venga escrito distinto ("Sancor Seguros", "San Cristobal"). El portal lo usa en tarjetas, filas, estadísticas y en el plazo de respuesta de cada tarjeta.
+*   **Menores**: "1 cobrado" / "1 derivado" en singular; Derivar caso marca con * los campos obligatorios (y `aria-required`); el login ya no tiene "••••••••" de ejemplo en la contraseña.
+
 ### 2026-11-29 — Carga de movimientos al instante y "Hecho" en la ficha (rama `carga-acciones`)
 *   **Más rápido:** `hooks/useBitacora.js` (casos y expedientes) muestra el movimiento apenas lo anotás, editás o borrás, y lo guarda por detrás. Antes cada uno esperaba dos viajes seguidos a la base (guardar + releer toda la bitácora), el campo quedaba bloqueado con "…" y salía un aviso verde. Si la base da error, el movimiento se saca, avisa y el texto vuelve al campo. El id se genera en el navegador para que la relectura por realtime no lo duplique. "Cargando…" solo la primera vez.
 *   **"Hecho" en Qué sigue** (`CasoProximaAccion.jsx`, ficha del caso y del expediente): igual que en Hoy → Para hacer, deja "Hecho: …" en la bitácora (interno), vacía el campo y deja el cursor para escribir lo próximo. Antes había que anotarlo en movimientos y borrar la próxima acción a mano.

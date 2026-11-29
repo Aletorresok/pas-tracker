@@ -18,6 +18,7 @@ const soloPatente = normalizarPatente;
 
 const etiqueta = { display: "block", fontSize: 13, fontWeight: 600, color: "var(--text)", marginBottom: 6 };
 const opcional = { fontWeight: 500, color: "var(--muted)" };
+const obligatorio = <span aria-hidden="true" style={{ color: "var(--bad)" }}> *</span>;
 const campo = { width: "100%", boxSizing: "border-box", background: "var(--card)", border: "1px solid var(--border2)", borderRadius: "var(--r-sm)", padding: "10px 12px", color: "var(--text)", font: "inherit", fontSize: 15, outline: "none" };
 const ayuda = { display: "block", fontSize: 12, color: "var(--muted)", marginTop: 4, lineHeight: 1.4 };
 
@@ -107,13 +108,14 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
 
         {listo ? <Confirmacion {...listo} pasNombre={pasNombre} onOtro={otro} onListo={onClose} /> : (
           <form onSubmit={enviar} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <span style={{ ...ayuda, marginTop: 0 }}><span style={{ color: "var(--bad)" }}>*</span> Obligatorio. Lo demás se puede completar después.</span>
             {error && <div role="alert" style={{ background: "color-mix(in srgb, var(--bad) 10%, var(--card))", border: "1px solid var(--bad)", borderRadius: "var(--r-sm)", padding: "10px 12px", color: "var(--bad)", fontSize: 13 }}>{error}</div>}
 
-            <label><span style={etiqueta}>Titular (apellido y nombre)</span>
-              <input value={form.asegurado} onChange={e => cambiar("asegurado", e.target.value)} placeholder="Ej: Pérez Juan" autoComplete="off" style={campo} />
+            <label><span style={etiqueta}>Titular (apellido y nombre){obligatorio}</span>
+              <input value={form.asegurado} aria-required="true" onChange={e => cambiar("asegurado", e.target.value)} placeholder="Ej: Pérez Juan" autoComplete="off" style={campo} />
             </label>
-            <label><span style={etiqueta}>Teléfono del titular</span>
-              <input type="tel" inputMode="tel" value={form.telefono} onChange={e => cambiar("telefono", e.target.value)} placeholder="Ej: 11 2345 6789" style={campo} />
+            <label><span style={etiqueta}>Teléfono del titular{obligatorio}</span>
+              <input type="tel" inputMode="tel" value={form.telefono} aria-required="true" onChange={e => cambiar("telefono", e.target.value)} placeholder="Ej: 11 2345 6789" style={campo} />
               <span style={ayuda}>El estudio le escribe por WhatsApp para pedirle la documentación.</span>
             </label>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
@@ -130,11 +132,11 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
                   {faltaSeguimiento ? "Sin patente y DNI el titular no puede seguir su caso online ni mandar la documentación por el link." : "Con la patente y el DNI el titular sigue su caso online y manda la documentación por el link."}
                 </span>}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
-              <label><span style={etiqueta}>Fecha del siniestro</span>
-                <input type="date" value={form.fecha_siniestro} max={fechaLocalISO()} onChange={e => cambiar("fecha_siniestro", e.target.value)} style={campo} />
+              <label><span style={etiqueta}>Fecha del siniestro{obligatorio}</span>
+                <input type="date" value={form.fecha_siniestro} aria-required="true" max={fechaLocalISO()} onChange={e => cambiar("fecha_siniestro", e.target.value)} style={campo} />
               </label>
-              <label><span style={etiqueta}>Compañía del tercero</span>
-                <input value={form.compania} onChange={e => cambiar("compania", e.target.value)} list="companias-portal" placeholder="Escribí para buscar" autoComplete="off" style={campo} />
+              <label><span style={etiqueta}>Compañía del tercero{obligatorio}</span>
+                <input value={form.compania} aria-required="true" onChange={e => cambiar("compania", e.target.value)} list="companias-portal" placeholder="Escribí para buscar" autoComplete="off" style={campo} />
                 <datalist id="companias-portal">{opcionesCompania.map(c => <option key={c} value={c} />)}</datalist>
               </label>
             </div>
