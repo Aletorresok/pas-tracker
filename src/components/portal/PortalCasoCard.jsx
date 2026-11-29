@@ -14,6 +14,7 @@ import SelectorArchivos from "./SelectorArchivos.jsx";
 import { TEXTO_ACCESO } from "./demoPortal.js";
 import { fechaPagoEstimada, explicacionEtapaPas } from "../../utils/vistaCliente.js";
 import { abrirComprobanteDePago } from "../../utils/comprobantes.js";
+import { nombreVisible } from "../../utils/companias.js";
 
 // Último movimiento del caso: lo más nuevo entre la bitácora que ve el PAS y las fechas que se actualizan con lo interno
 // (reiteraciones, próxima acción), así un reclamo reiterado no figura como quieto
@@ -21,8 +22,8 @@ const ultimoMovimiento = c => [c.movimientos?.[0]?.fecha, c.fecha_ultimo_movimie
   .map(f => String(f || "").slice(0, 10)).filter(Boolean).sort().pop() || null;
 
 // Una línea con lo que sigue y cuándo, para contestarle al cliente sin abrir nada
-function queSigue(caso, plazoCia) {
-  const cia = caso.compania_aseguradora || "La compañía";
+export function queSigue(caso, plazoCia) {
+  const cia = caso.compania_aseguradora ? nombreVisible(caso.compania_aseguradora) : "La compañía";
   if (caso.estado === "reclamado") {
     const desde = ultimoMovimiento(caso);
     const d = desde ? diasDesde(desde) : null;
@@ -58,7 +59,8 @@ const MONTOS = [
 
 // Tarjeta de un caso en el portal del PAS: lo esencial arriba, el detalle al tocar
 // demo: en la demostración no se sube nada y "Consultar al estudio" pide el acceso
-export default function PortalCasoCard({ caso, pasNombre, proximoEvento, plazoCia, demo = false }) {
+// incrustada: abierta desde la lista compacta, que ya muestra el nombre, la compañía y la etapa
+export default function PortalCasoCard({ caso, pasNombre, proximoEvento, plazoCia, demo = false, incrustada = false }) {
   const [open, setOpen] = useState(false);
   const [escrito, setEscrito] = useState(false);
   const abierto = !["cobrado", "desistido"].includes(caso.estado) && !caso._demo;
@@ -118,23 +120,28 @@ export default function PortalCasoCard({ caso, pasNombre, proximoEvento, plazoCi
   };
 
   return (
-    <article style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "var(--r-lg)", boxShadow: "var(--sh-1)" }}>
+    <article style={incrustada ? { background: "var(--card)", border: "1px solid var(--border)", borderRadius: "var(--r-md)" } : { background: "var(--card)", border: "1px solid var(--border)", borderRadius: "var(--r-lg)", boxShadow: "var(--sh-1)" }}>
       <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+        {incrustada ? (
+          (caso.patente || caso.fecha_derivacion) && <div style={{ fontSize: 13, color: "var(--sub)", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            {caso.patente && <span className="placa" style={{ fontSize: 11.5 }}>{caso.patente}</span>}
+            {caso.fecha_derivacion && <span>derivado {fmtDate(caso.fecha_derivacion)}</span>}
+          </div>
+        ) : <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
           <div style={{ minWidth: 0 }}>
             <h3 className="display" style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--text)", overflowWrap: "anywhere" }}>{nombrePropio(caso.asegurado) || "Sin nombre"}</h3>
             <div style={{ fontSize: 13, color: "var(--sub)", marginTop: 4, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-              {caso.compania_aseguradora && <span>{caso.compania_aseguradora}</span>}
+              {caso.compania_aseguradora && <span>{nombreVisible(caso.compania_aseguradora)}</span>}
               {caso.patente && <span className="placa" style={{ fontSize: 11.5 }}>{caso.patente}</span>}
               {caso.fecha_derivacion && <span>derivado {fmtDate(caso.fecha_derivacion)}</span>}
             </div>
           </div>
           <EstadoPill estado={caso.estado} size="sm" ayuda={explicacionEtapaPas(caso)} />
-        </div>
+        </div>}
 
         <BarraAvance estado={caso.estado} conPill={false} conEtiquetas />
 
-        {sigue && <div className="num" style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>{sigue}</div>}
+        {sigue && !incrustada && <div className="num" style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>{sigue}</div>}
 
         {proximoEvento && (
           <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, color: "var(--text)", background: "color-mix(in srgb, var(--info) 10%, var(--card))", border: "1px solid color-mix(in srgb, var(--info) 30%, transparent)", borderRadius: "var(--r-sm)", padding: "8px 10px" }}>

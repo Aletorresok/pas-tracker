@@ -224,7 +224,8 @@ input:focus, select:focus, textarea:focus {
 
 /* ── PORTAL PAS ── */
 .fab-derivar { display: none; }
-@media (min-width: 901px) { .portal-resumen { order: 2; } } /* en compu, los casos a la izquierda y el resumen al costado */
+@media (min-width: 901px) { .portal-resumen { order: 2; } }
+@media (min-width: 901px) { .solo-movil { display: none !important; } } /* en compu, los casos a la izquierda y el resumen al costado */
 @media (max-width: 900px) {
   .portal-grid[style] { grid-template-columns: minmax(0, 1fr) !important; padding: 12px 12px 96px !important; gap: 12px !important; }
   .portal-resumen[style] { position: static !important; }

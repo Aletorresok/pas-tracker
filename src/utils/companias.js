@@ -32,6 +32,10 @@ export function listaCompanias(extra = []) {
   return [...vistas.values()].sort((a, b) => a.localeCompare(b, "es"));
 }
 
+// El nombre como se muestra: si es una conocida escrita distinto ("Sancor Seguros", "San Cristobal"), la de la lista
+const CONOCIDAS_POR_CLAVE = new Map(COMPANIAS_CONOCIDAS.map(n => [clave(n), n]));
+export const nombreVisible = n => CONOCIDAS_POR_CLAVE.get(clave(n)) || String(n || "").trim();
+
 // ── Ficha de cada compañía ───────────────────────────────────────
 export const TIPOS_CONTACTO = [
   { k: "siniestros", l: "Siniestros" },

@@ -146,6 +146,12 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-11-29 — Arreglos del Portal de productores (rama `arreglos-portal`)
+*   **Lista compacta**: `PortalHome.jsx` tiene vista "Lista" (filas con nombre · compañía, etapa y lo que sigue, componente `FilaCaso`) y "Tarjetas". Se recuerda en `localStorage` (`portal-vista`); si el PAS no eligió, lista con más de 6 casos. Al tocar una fila se abre la tarjeta con `PortalCasoCard incrustada` (sin repetir nombre, etapa ni "qué sigue"). `queSigue` se exporta desde `PortalCasoCard.jsx`.
+*   **Estadísticas por compañía** (`GraficoCompanias.jsx`, modo portal = `mostrarCasos={false}`): arranca en la compañía con más datos, muestra solo los números que tienen dato (con "Todavía pocos casos de esta compañía para estimar el resto" si falta un plazo), no lista compañías sin ningún número y usa textos para el PAS ("Se cobró de lo reclamado", "Ofrecieron sin ir a mediación"). Nueva prop `soloPlazos`: la demo (`/portal/demo`) muestra solo días, sin porcentajes de resultado (Código de Ética). En la compu las estadísticas van en la columna derecha (debajo de "Próximos cobros", que deja de ser fija); en el celular, debajo de los casos (clase `.solo-movil`).
+*   **Nombres de compañía**: `nombreVisible` (`utils/companias.js`) devuelve el nombre de `COMPANIAS_CONOCIDAS` aunque venga escrito distinto ("Sancor Seguros", "San Cristobal"). El portal lo usa en tarjetas, filas, estadísticas y en el plazo de respuesta de cada tarjeta.
+*   **Menores**: "1 cobrado" / "1 derivado" en singular; Derivar caso marca con * los campos obligatorios (y `aria-required`); el login ya no tiene "••••••••" de ejemplo en la contraseña.
+
 ### 2026-11-14 — Arreglos de la revisión de uso (rama `arreglos-qol`)
 *   **Saludo de WhatsApp**: `primerNombre` (`utils/formatters.js`) busca el nombre de pila en una lista de nombres comunes (los casos vienen como "APELLIDO(S) NOMBRE(S)"; si la primera palabra es el único nombre conocido, la toma: "ALAN DIAZ"). Sin coincidencia, saltea el apellido (una palabra más si empieza con partícula, "DELLA GIUSTINA", o si son 4 palabras). Antes tomaba siempre la segunda palabra ("Hola Godoy", "Giustina, tu productor"). La tarjeta de Hoy (`TarjetaCaso.jsx`) usaba la primera palabra ("Hola Guzman") y ahora usa la misma función.
 *   **Aviso "sigue en Iniciado… lo ven atrasado"**: `estadoSugerido` (`utils/vistaCliente.js`) sugería "Reclamado" por la fecha de inicio del reclamo, que se carga sola al pasar a Iniciado; ahora mira `fecha_reclamo` (primer pedido de respuesta).

@@ -3,7 +3,8 @@ import { useState, useEffect, useCallback, Component } from "react";
 import { supabase } from "../../supabase.js";
 import { useRealtimeCasos } from "../../hooks/useRealtimeSync.js";
 import { ESTADOS_CASO, fmtDate, fmtMoney, theme } from "./portalTheme.js";
-import PortalCasoCard from "./PortalCasoCard.jsx";
+import PortalCasoCard, { queSigue } from "./PortalCasoCard.jsx";
+import EstadoPill from "../ui/EstadoPill.jsx";
 import Boton from "../ui/Boton.jsx";
 import Icono from "../ui/Icono.jsx";
 import CambiarPasswordModal from "./CambiarPasswordModal.jsx";
@@ -13,11 +14,12 @@ import PreguntasDemo from "./PreguntasDemo.jsx";
 import Logo from "../ui/Logo.jsx";
 import Ilustracion from "../ui/Ilustracion.jsx";
 import { plazosRespuesta, comisionPagada, comisionPorPagar } from "../../utils/metricas.js";
-import { fechaPagoEstimada } from "../../utils/vistaCliente.js";
+import { fechaPagoEstimada, explicacionEtapaPas } from "../../utils/vistaCliente.js";
 import { diaDeAccion, fechaLocalISO, fechaEnDias, primerNombre, nombrePropio } from "../../utils/formatters.js";
 import { linkWhatsApp, TELEFONO_ESTUDIO } from "../../utils/mensajes.js";
 import { PAS_DEMO, TEXTO_ACCESO, casosDemo, eventosDemo, plazosDemo, filasDesdePlazos } from "./demoPortal.js";
 import { cargarPlazosPublicos } from "../../utils/consultas.js";
+import { nombreVisible } from "../../utils/companias.js";
 import { cargarPagos, abrirComprobante } from "../../utils/comprobantes.js";
 
 class GraficoBoundary extends Component {
@@ -46,6 +48,27 @@ const DEMO_CASO = {
   _demo: true,
 };
 
+// Fila de la lista compacta: nombre, compañía, etapa y lo que sigue (o lo último). Al tocarla se abre la tarjeta completa.
+function FilaCaso({ caso, abierta, onToggle, plazoCia, primera, children }) {
+  const sigue = queSigue(caso, plazoCia);
+  const ultima = caso.movimientos?.[0];
+  const linea = sigue || (ultima ? `${fmtDate(ultima.fecha)} · ${ultima.texto}` : caso.mensaje_cliente || "");
+  return (
+    <li style={{ borderTop: primera ? "none" : "1px solid var(--border)", listStyle: "none" }}>
+      <button type="button" onClick={onToggle} aria-expanded={abierta}
+        style={{ width: "100%", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "2px 10px", alignItems: "center", padding: "12px 14px", background: abierta ? "var(--card2)" : "none", border: "none", font: "inherit", color: "var(--text)", textAlign: "left", cursor: "pointer", minHeight: 56 }}>
+        <span style={{ minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {nombrePropio(caso.asegurado) || "Sin nombre"}
+          {caso.compania_aseguradora && <span style={{ fontWeight: 400, color: "var(--sub)", fontSize: 13 }}> · {nombreVisible(caso.compania_aseguradora)}</span>}
+        </span>
+        <EstadoPill estado={caso.estado} size="sm" />
+        {linea && <span className="num" style={{ gridColumn: "1 / -1", minWidth: 0, fontSize: 13, color: "var(--sub)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{linea}</span>}
+      </button>
+      {abierta && <div style={{ padding: "0 10px 12px", background: "var(--card2)" }}>{children}</div>}
+    </li>
+  );
+}
+
 // demo: /portal/demo, con casos inventados y sin base de datos (ver demoPortal.js)
 export default function PortalHome({ session, onLogout, dark, onToggleDark, demo = false }) {
   const T = theme(dark);
@@ -69,6 +92,10 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
   const [pestana, setPestana] = useState("curso"); // curso | cobrados | desistidos | todos
   const [estadoSel, setEstadoSel] = useState(null); // estado puntual dentro de la pestaña
   const [busqueda, setBusqueda] = useState("");
+  // Lista compacta o tarjetas: lo elige el PAS y se recuerda; si no eligió, lista cuando hay muchos casos
+  const [vistaElegida, setVistaElegida] = useState(() => { try { return localStorage.getItem("portal-vista"); } catch { return null; } });
+  const elegirVista = v => { setVistaElegida(v); try { localStorage.setItem("portal-vista", v); } catch { /* sin almacenamiento */ } };
+  const [filaAbierta, setFilaAbierta] = useState(null);
   const [eventos, setEventos] = useState(() => (demo ? eventosDemo() : {})); // caso_id → próxima mediación/audiencia
   const app = useInstalarApp();
   const [menu, setMenu] = useState(false);
@@ -169,8 +196,10 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
   const comisionPendiente = casos.filter(c => !c._demo && comisionPorPagar(c)).reduce((s, c) => s + (Number(c.monto_comision_pas) || 0), 0);
   const totalCobrado   = casosCobrados.reduce((s, c) => s + (Number(c.monto_cobro_asegurado) || 0), 0);
   // Cuánto suele tardar cada compañía en ofrecer (datos de todo el estudio, sin nombres)
-  const plazos = plazosRespuesta(todosLosCasos);
-  const companiasUnicas = [...new Set(todosLosCasos.map(c => c.compania_aseguradora).filter(Boolean))].sort();
+  // Con el nombre de la lista de compañías, así "Sancor Seguros" de las estadísticas y "Sancor" de la tarjeta son la misma
+  const casosEstudio = todosLosCasos.map(c => ({ ...c, compania_aseguradora: c.compania_aseguradora && nombreVisible(c.compania_aseguradora) }));
+  const plazos = plazosRespuesta(casosEstudio);
+  const companiasUnicas = [...new Set(casosEstudio.map(c => c.compania_aseguradora).filter(Boolean))].sort();
 
   // Fecha de pago: la misma que muestra la tarjeta (firma + plazo del convenio, o la fecha cargada)
   const pagosPendientes = casos
@@ -192,6 +221,7 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
     .filter(c => !q || (c.asegurado || "").toLowerCase().includes(q) || (c.patente || "").toLowerCase().includes(q) || (c.compania_aseguradora || "").toLowerCase().includes(q))
     .sort((a, b) => (b.fecha_ultimo_movimiento || b.fecha_derivacion || "").localeCompare(a.fecha_ultimo_movimiento || a.fecha_derivacion || ""));
   const esDemo = casos[0]?._demo;
+  const vista = vistaElegida || (lista.length > 6 ? "lista" : "tarjetas");
   // Casos donde el estudio espera documentación: es lo único que le pedimos al productor
   const saludo = !demo && pasInfo?.nombre ? primerNombre(pasInfo.nombre) : "";
 
@@ -208,6 +238,14 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
       </div>
     </div>
   );
+
+  // Estadísticas por compañía: en la compu, en la columna de la derecha (que tenía solo "Próximos cobros"); en el celular, debajo de los casos
+  const estadisticas = (estadisticasReales ? todosLosCasos.length > 0 : Object.keys(plazos).length >= 3) ? (
+    <GraficoBoundary>
+      <GraficoCompanias allCasos={casosEstudio} darkMode={dark} cardBg={T.card} cardBorder={T.border} textColor={T.text} subColor={T.sub} mostrarCasos={false} soloPlazos={demo}
+        aclaracion={demo ? (estadisticasReales ? "Promedios reales de los casos del estudio, solo de compañías con 3 casos o más. Los casos de la lista son de ejemplo." : "Datos inventados para la demostración. En tu portal vas a ver los promedios reales de los casos del estudio.") : null} />
+    </GraficoBoundary>
+  ) : null;
 
   const pestanaBtn = (k, l, n) => {
     const activa = pestana === k;
@@ -282,8 +320,8 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
           </div>
           {!esDemo && (
             <div className="portal-banda-numeros">
-              <div><b className="display num">{casosCobrados.length}</b><span>cobrados</span></div>
-              <div><b className="display num">{casos.filter(c => !c._demo).length}</b><span>derivados</span></div>
+              <div><b className="display num">{casosCobrados.length}</b><span>{casosCobrados.length === 1 ? "cobrado" : "cobrados"}</span></div>
+              <div><b className="display num">{casos.filter(c => !c._demo).length}</b><span>{casos.filter(c => !c._demo).length === 1 ? "derivado" : "derivados"}</span></div>
               {totalCobrado > 0 && <div><b className="display num">{fmtMoney(totalCobrado)}</b><span>cobraron tus asegurados</span><i className="hilo-oro" style={{ width: "100%" }} /></div>}
             </div>
           )}
@@ -291,7 +329,7 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
       </section>
       <div className="portal-grid" style={{ maxWidth: 1120, margin: "0 auto", padding: "20px 24px 96px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) 320px", gap: 24, alignItems: "start" }}>
         {/* Resumen del PAS */}
-        <aside className="portal-resumen" style={{ display: "flex", flexDirection: "column", gap: 12, position: "sticky", top: 84 }}>
+        <aside className="portal-resumen" style={{ display: "flex", flexDirection: "column", gap: 12, position: estadisticas ? "static" : "sticky", top: 84 }}>
           {(comisionTotal > 0 || comisionPendiente > 0) && <section style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: "var(--r-md)", boxShadow: "var(--sh-1)", padding: "14px 16px" }}>
             {/* La comisión solo aparece cuando hay algo: cobrada o por pagarle. Un PAS sin comisión no ve ninguna referencia.
                 Los números de la cartera pasaron a la banda de arriba; los próximos cobros van en su propia tarjeta (abajo). */}
@@ -343,6 +381,8 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
               </div>
             </section>
           )}
+
+          {estadisticas && <div className="hide-mobile">{estadisticas}</div>}
         </aside>
 
         {/* Casos */}
@@ -370,9 +410,21 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
             </div>
           )}
 
-          {casos.length > 5 && (
-            <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar por asegurado, patente o compañía…" aria-label="Buscar casos"
-              style={{ ...T.input, padding: "10px 12px" }} />
+          {(casos.length > 5 || lista.length > 3) && (
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {casos.length > 5 && <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar por asegurado, patente o compañía…" aria-label="Buscar casos"
+              style={{ ...T.input, padding: "10px 12px", flex: 1, minWidth: 0 }} />}
+            {lista.length > 3 && (
+              <div role="group" aria-label="Cómo ver los casos" style={{ display: "inline-flex", flex: "none", marginLeft: "auto", border: `1px solid ${T.border}`, borderRadius: "var(--r-sm)", overflow: "hidden" }}>
+                {[["lista", "Lista"], ["tarjetas", "Tarjetas"]].map(([k, l]) => (
+                  <button key={k} type="button" aria-pressed={vista === k} onClick={() => elegirVista(k)}
+                    style={{ padding: "8px 12px", border: "none", font: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", background: vista === k ? "color-mix(in srgb, var(--accent) 14%, var(--card))" : T.card, color: vista === k ? T.text : T.sub }}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+            )}
+            </div>
           )}
 
           {lista.length === 0 ? (
@@ -380,16 +432,22 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
               <Ilustracion nombre="carpeta" size={88} style={{ margin: "0 auto 8px" }} />
               {q ? "Ningún caso coincide con la búsqueda." : { cobrados: "Todavía no hay casos cobrados.", desistidos: "No hay casos desistidos.", todos: "Todavía no hay casos." }[pestana] || "No hay casos en curso."}
             </div>
+          ) : vista === "lista" ? (
+            <ul aria-label="Casos" style={{ margin: 0, padding: 0, background: T.card, border: `1px solid ${T.border}`, borderRadius: "var(--r-md)", boxShadow: "var(--sh-1)", overflow: "hidden" }}>
+              {lista.map((c, i) => {
+                const plazoCia = plazos[nombreVisible(c.compania_aseguradora)]?.promedio;
+                return (
+                  <FilaCaso key={c.id} primera={i === 0} caso={c} plazoCia={plazoCia} abierta={filaAbierta === c.id} onToggle={() => setFilaAbierta(a => (a === c.id ? null : c.id))}>
+                    <PortalCasoCard incrustada demo={demo} caso={c} pasNombre={pasInfo?.nombre} proximoEvento={eventos[c.id]} plazoCia={plazoCia} />
+                  </FilaCaso>
+                );
+              })}
+            </ul>
           ) : (
-            lista.map(c => <PortalCasoCard key={c.id} demo={demo} caso={c} pasNombre={pasInfo?.nombre} proximoEvento={eventos[c.id]} plazoCia={plazos[c.compania_aseguradora]?.promedio} />)
+            lista.map(c => <PortalCasoCard key={c.id} demo={demo} caso={c} pasNombre={pasInfo?.nombre} proximoEvento={eventos[c.id]} plazoCia={plazos[nombreVisible(c.compania_aseguradora)]?.promedio} />)
           )}
 
-          {(estadisticasReales ? todosLosCasos.length > 0 : Object.keys(plazos).length >= 3) && (
-            <GraficoBoundary>
-              <GraficoCompanias allCasos={todosLosCasos} darkMode={dark} cardBg={T.card} cardBorder={T.border} textColor={T.text} subColor={T.sub} mostrarCasos={false}
-                aclaracion={demo ? (estadisticasReales ? "Promedios reales de los casos del estudio, solo de compañías con 3 casos o más. Los casos de arriba son de ejemplo." : "Datos inventados para la demostración. En tu portal vas a ver los promedios reales de los casos del estudio.") : null} />
-            </GraficoBoundary>
-          )}
+          {estadisticas && <div className="solo-movil">{estadisticas}</div>}
 
           {demo && <PreguntasDemo T={T} />}
         </main>

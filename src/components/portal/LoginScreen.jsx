@@ -59,7 +59,7 @@ export default function LoginScreen({ dark, onToggleDark }) {
           {modo === "ingresar" && (
             <label style={{ display: "block", marginBottom: 8 }}>
               <div style={{ fontSize: 13, color: T.text, marginBottom: 6, fontWeight: 600 }}>Contraseña</div>
-              <input type="password" autoComplete="current-password" value={pwd} onChange={e => setPwd(e.target.value)} placeholder="••••••••" style={T.input} />
+              <input type="password" autoComplete="current-password" value={pwd} onChange={e => setPwd(e.target.value)} style={T.input} />
             </label>
           )}
           {modo === "ingresar" && (
