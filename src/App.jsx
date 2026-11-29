@@ -93,7 +93,7 @@ function AppPrincipal() {
       { k: "i-casos", l: "Casos PAS", d: "Ir a", icono: "casos", run: ir("casos") },
       { k: "i-exp", l: "Expedientes", d: "Ir a", icono: "balanza", run: ir("expedientes") },
       { k: "i-contactos", l: "Contactos", d: "Ir a", icono: "telefono", palabras: "prospeccion", run: ir("prospeccion") },
-      { k: "i-clientes", l: "Clientes", d: "Ir a", icono: "clientes", run: ir("clientes") },
+      { k: "i-clientes", l: "PAS", d: "Ir a", icono: "clientes", palabras: "clientes derivadores productores", run: ir("clientes") },
       { k: "i-cias", l: "Compañías", d: "Ir a", icono: "edificio", run: ir("companias") },
       { k: "i-finanzas", l: "Finanzas", d: "Ir a · Números", icono: "grafico", palabras: "numeros gastos facturacion caja honorarios", run: ir("finanzas") },
       { k: "i-analisis", l: "Análisis", d: "Ir a · Números", icono: "grafico", palabras: "numeros estadisticas cobros", run: ir("analisis") },

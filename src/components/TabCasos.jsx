@@ -62,9 +62,11 @@ function Movimiento({ caso, conPrefijo }) {
   if (!iso) return <span style={{ color: "var(--muted)" }}>—</span>;
   const d = diasDesde(iso);
   const quieto = esActivo(caso) && d > DIAS_QUIETO;
+  // En gris aunque esté quieto: el color (rojo/ámbar) queda solo para el vencimiento de la próxima acción.
+  // Con los dos en color, casi todas las filas tenían dos alertas y ninguna se destacaba.
   return (
     <span className="num" title={quieto ? `Sin movimiento hace ${d} días` : undefined}
-      style={{ color: quieto ? "var(--warn)" : "var(--sub)", fontWeight: quieto ? 600 : 400 }}>
+      style={{ color: "var(--sub)", fontWeight: quieto ? 600 : 400 }}>
       {conPrefijo ? (quieto ? "sin movimiento " : "movió ") : ""}{d <= 0 ? "hoy" : `hace ${d} d`}
     </span>
   );

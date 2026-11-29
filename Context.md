@@ -146,6 +146,13 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-11-29 — Pestaña PAS, Expedientes en la barra del celular, Eliminar en el menú (rama `arreglos-moderados`)
+*   La pestaña **"Clientes" pasa a llamarse "PAS"**: lista los PAS que derivan casos, no clientes. Cambia solo el nombre (menú, título, Ctrl+K, accesos de la Rutina); la clave interna sigue siendo `clientes`. En Ctrl+K también aparece buscando "clientes", "derivadores" o "productores".
+*   **Barra del celular**: Hoy, Casos PAS, **Expedientes**, PAS, Más. Contactos pasa a "Más" (antes Expedientes estaba ahí escondido).
+*   **Ficha del caso**: "Eliminar" ya no es un botón rojo al lado de "Ampliar"; va en un botón "⋯" (Más acciones) al final de la fila, que abre el menú con "Eliminar caso". Sigue mandando a la papelera con "Deshacer".
+*   **Casos PAS**: "sin movimiento hace N d" va en gris (antes ámbar). El color queda solo para el vencimiento de la próxima acción; con los dos en color casi todas las filas tenían dos alertas.
+*   Probado contra la base real (solo mirando; el menú se abrió y se cerró sin elegir): 1440 px y celular. `npm run build` sin errores.
+
 ### 2026-11-29 — Expedientes con vencimiento a la vista y montos enteros en Casos (rama `arreglos-expedientes-montos`)
 *   **Expedientes** (`TabExpedientes.jsx`): la lista solo miraba la tabla `plazos`, así que la fecha de la próxima acción (`proxima_accion_vence`, la misma que llega a Hoy) no se veía y no ordenaba. Ahora "Qué sigue" toma lo que vence antes entre la próxima acción y los plazos/escritos pendientes, con su chip (`PlazoChip` / `ChipPendiente`, o "Sin fecha"), y la lista ordena por eso: con fecha, sin fecha, sin nada.
 *   La carátula se ve entera en dos renglones (antes cortada en uno: "APELLIDO C/ …"). Se sacó la columna Estado, que repetía "Activo" en todas las filas: el estado aparece junto al juzgado solo cuando no es Activo. En celular la fila suma el chip y la próxima acción en un renglón.

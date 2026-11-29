@@ -261,7 +261,7 @@ export default function TabClientes({ foco, pas, casos, derivadores, onCasoLocal
   return (
     <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: -0.3 }}>Clientes</h1>
+        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: -0.3 }}>PAS</h1>
         <span style={{ fontSize: 13, color: "var(--muted)" }}>{pasClientes.length} PAS · {conCasos} con casos · {totalEnCurso} casos en curso</span>
       </header>
 
