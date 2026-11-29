@@ -146,6 +146,14 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-11-29 — Carga de movimientos al instante y "Hecho" en la ficha (rama `carga-acciones`)
+*   **Más rápido:** `hooks/useBitacora.js` (casos y expedientes) muestra el movimiento apenas lo anotás, editás o borrás, y lo guarda por detrás. Antes cada uno esperaba dos viajes seguidos a la base (guardar + releer toda la bitácora), el campo quedaba bloqueado con "…" y salía un aviso verde. Si la base da error, el movimiento se saca, avisa y el texto vuelve al campo. El id se genera en el navegador para que la relectura por realtime no lo duplique. "Cargando…" solo la primera vez.
+*   **"Hecho" en Qué sigue** (`CasoProximaAccion.jsx`, ficha del caso y del expediente): igual que en Hoy → Para hacer, deja "Hecho: …" en la bitácora (interno), vacía el campo y deja el cursor para escribir lo próximo. Antes había que anotarlo en movimientos y borrar la próxima acción a mano.
+*   **"Lo que hiciste"** (`CargaRapida.jsx`) va justo debajo de Qué sigue en el Resumen del caso (antes "Últimos movimientos" estaba al final de la columna). El campo no se bloquea, con la casilla "Lo ve el PAS en su portal" a la vista (antes lo veía siempre, sin avisar). En el expediente, "Últimos movimientos" suma el mismo campo (antes había que ir a Bitácora). En Bitácora, el mismo campo; la ventana "Con otra fecha…" se cierra sin esperar.
+*   **Arreglo:** anotar un movimiento de hoy en la ficha actualiza "último movimiento" del caso. Antes Casos seguía diciendo "sin movimiento hace N d" aunque hubieras anotado algo.
+*   Textos: "acción" → "movimiento" en la bitácora; "el Dashboard te lo ordena" → "Hoy te lo ordena".
+*   Probado en Chromium con la base real **sin escribir en ella**: los guardados se interceptaron en el navegador (respuesta "ok" o error simulado). Anotar (aparece al instante y el campo queda libre), error (se saca y avisa), Hecho (bitácora interna + campo vacío con foco), celular, ficha del expediente. Después de recargar no quedó nada de la prueba. **No probado guardando de verdad.**
+
 ### 2026-11-29 — Pestaña PAS, Expedientes en la barra del celular, Eliminar en el menú (rama `arreglos-moderados`)
 *   La pestaña **"Clientes" pasa a llamarse "PAS"**: lista los PAS que derivan casos, no clientes. Cambia solo el nombre (menú, título, Ctrl+K, accesos de la Rutina); la clave interna sigue siendo `clientes`. En Ctrl+K también aparece buscando "clientes", "derivadores" o "productores".
 *   **Barra del celular**: Hoy, Casos PAS, **Expedientes**, PAS, Más. Contactos pasa a "Más" (antes Expedientes estaba ahí escondido).
