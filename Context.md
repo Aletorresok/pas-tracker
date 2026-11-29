@@ -146,6 +146,9 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-11-29 — Flujo de caja: tarjetas por tramo, sin superponerse (rama `flujo-caja-tramos`)
+*   **Análisis → Flujo de caja** (`AnalisisCaja.jsx`): las tarjetas de 30/60/90 días eran acumuladas (un caso a 20 días aparecía en las tres) y no coincidían con el gráfico "Honorarios por cobrar". Ahora cada una muestra su tramo, con los mismos rangos que el gráfico: "Próximos 30 días" (0 a 30), "De 31 a 60 días" y "De 61 a 90 días". Cada caso se cuenta una sola vez. "Vencido sin cobrar" no cambia. Rehace el PR #113 (que había quedado viejo) sobre el código actual.
+
 ### 2026-11-29 — Arreglos del Portal de productores (rama `arreglos-portal`)
 *   **Lista compacta**: `PortalHome.jsx` tiene vista "Lista" (filas con nombre · compañía, etapa y lo que sigue, componente `FilaCaso`) y "Tarjetas". Se recuerda en `localStorage` (`portal-vista`); si el PAS no eligió, lista con más de 6 casos. Al tocar una fila se abre la tarjeta con `PortalCasoCard incrustada` (sin repetir nombre, etapa ni "qué sigue"). `queSigue` se exporta desde `PortalCasoCard.jsx`.
 *   **Estadísticas por compañía** (`GraficoCompanias.jsx`, modo portal = `mostrarCasos={false}`): arranca en la compañía con más datos, muestra solo los números que tienen dato (con "Todavía pocos casos de esta compañía para estimar el resto" si falta un plazo), no lista compañías sin ningún número y usa textos para el PAS ("Se cobró de lo reclamado", "Ofrecieron sin ir a mediación"). Nueva prop `soloPlazos`: la demo (`/portal/demo`) muestra solo días, sin porcentajes de resultado (Código de Ética). En la compu las estadísticas van en la columna derecha (debajo de "Próximos cobros", que deja de ser fija); en el celular, debajo de los casos (clase `.solo-movil`).
