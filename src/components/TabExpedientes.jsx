@@ -201,7 +201,7 @@ export default function TabExpedientes({ abrirId, onAbierto, pegarNovedad = 0 })
 
       {/* La fila común (ui/FilaAsunto): carátula corta en minúscula (la completa sigue en la ficha), qué sigue y cuándo */}
       {filtro !== "novedades" && lista.length > 0 && (
-        <div className="lista-plana lista-filas" style={{ boxShadow: "var(--sh-1)" }}>
+        <div className="lista-plana lista-filas">
           {lista.map(e => {
             const { partes, objeto } = caratulaCorta(e.caratula);
             const q = queSigue(e);

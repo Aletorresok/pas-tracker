@@ -23,7 +23,7 @@ import SidebarNav from "./components/SidebarNav.jsx";
 import ContactModal from './components/ContactModal.jsx'
 import TabDashboard from './components/TabDashboard.jsx'
 // Pestañas con tablas o lista + detalle: usan el ancho mayor (.app-content.ancha)
-const PESTANAS_ANCHAS = new Set(["casos", "clientes", "analisis", "finanzas", "expedientes", "prospeccion", "companias", "biblioteca"])
+const PESTANAS_ANCHAS = new Set(["dashboard", "casos", "clientes", "analisis", "finanzas", "expedientes", "prospeccion", "companias", "biblioteca"])
 const TabAnalisis = lazy(() => import('./components/TabAnalisis.jsx'))
 const TabClientes = lazy(() => import('./components/TabClientes.jsx'))
 const TabProspeccion = lazy(() => import('./components/TabProspeccion.jsx'))

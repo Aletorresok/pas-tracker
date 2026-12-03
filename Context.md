@@ -146,6 +146,16 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-03 — Estética "pizarra metálica" (rama `estetica-gemini`)
+*   Tomada de las imágenes que hizo Gemini sobre las capturas de la app (carpeta `Diagnostico ATG Lex 2026-11-29/propuesta/para-gemini`). Casi monocromo: rojo = atrasado, dorado = plata.
+*   **Tokens nuevos** (`index.css`): paleta pizarra (claro gris azulado, oscuro azul noche), `--fondo-app` (degradé del fondo), `--rail*` (barra de íconos), `--elev*` (lo elegido), y el bloque **METAL**: `--sup`/`--sup-borde` (superficies), `--metal*` (barra), `--metal-elev*` (lo elegido), `--metal-activo` (ícono activo), `--brillo` (reflejo en diagonal). El brillo metálico sale de un degradé vertical en el relleno (`padding-box`) y otro en el borde (`border-box`).
+*   **Acento por defecto "Pizarra"** (sin color); "Azul" pasa a ser una opción (`data-accent="azul"`). Se fue "Grafito" (era casi igual a Pizarra).
+*   **Barra de íconos flotante** (`SidebarNav.jsx`): pastilla de 64 px; el nombre aparece en un globito (`data-tip`) al pasar el mouse. El botón de abajo despliega los nombres (`html[data-nombres]`, se recuerda en `localStorage` `atglex:nombres`). `--rail-ancho` corre el contenido. Con una ficha abierta vuelve a ser solo íconos. La ficha lateral también flota.
+*   **Hoy:** panel con las secciones y sus contadores (Todo, Para hoy, Atrasados, Esta semana, Entró por el portal) que filtra Para hacer (`filtro` en `ParaHacer`). En pantallas de 1280 px o más va al costado, si no, arriba como fila de botones. Los grupos se pliegan tocando el encabezado (chevron + contador). El título vuelve a marcar en rojo lo atrasado. Hoy usa el ancho mayor.
+*   **Filas como tarjetas sueltas** (`.lista-filas`, `.lista-plana`, `.grupo-filas`); la elegida o con el mouse encima, levantada. **Etapas de Casos PAS** en mosaicos (nombre arriba, número grande). Chips elegidos, levantados.
+*   **Celular:** barra inferior flotante con el ícono activo en un cuadrado oscuro (`.bn-ico`).
+*   Pendiente: la ficha del caso y del expediente con este estilo (cambio 3 de la propuesta).
+
 ### 2026-11-29 — Fila común para Hoy, Casos PAS y Expedientes (rama `fila-comun`)
 *   Cambio 2 de la propuesta de rediseño. **`ui/FilaAsunto.jsx`**: una sola fila para las tres listas. Renglón 1: quién en negrita y, en gris, compañía · patente · etapa (Casos) o materia · estado · cliente (Expedientes). Renglón 2: qué sigue y, en gris, el motivo (en Hoy, los otros pendientes del caso, sin etiqueta aparte). A la derecha: cuánto (entero, cifras tabulares) y cuándo, un solo número de días ("hace 32 d" en rojo, "hoy" en negrita, lo demás en gris; `cuandoCorto`). Estilos `.fila*` y `.lista-plana` en `index.css`.
 *   **Botones solo en la fila elegida** (mouse encima, teclado o marcada): aparecen encima del final del texto, con el fondo de la fila, sin ocupar lugar. En pantallas táctiles quedan siempre, en su renglón. El tilde de Hecho sigue al principio de la fila en Hoy.

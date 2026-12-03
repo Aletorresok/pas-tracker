@@ -18,12 +18,12 @@ export const COLORES = {
   info: "var(--info)",
 };
 
-// Temas de acento disponibles (el valor es el de data-accent; "" = azul por defecto)
+// Temas de acento disponibles (el valor es el de data-accent; "" = pizarra por defecto)
 export const ACENTOS = [
-  { key: "", label: "Azul", muestra: "#2447D6" },
+  { key: "", label: "Pizarra", muestra: "#3F4C63" },
+  { key: "azul", label: "Azul", muestra: "#2447D6" },
   { key: "dorado", label: "Dorado", muestra: "#C9A227" },
   { key: "borgona", label: "Borgoña", muestra: "#7D2E46" },
-  { key: "grafito", label: "Grafito", muestra: "#3F4654" },
 ];
 
 const TOKENS = {

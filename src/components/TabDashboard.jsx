@@ -63,11 +63,13 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
   const grupos = useMemo(() => agruparPorCaso(tareas), [tareas]);
   const atrasadas = grupos.filter(g => g.vence && g.vence < hoyISO).length;
   const paraHoy = grupos.filter(g => g.vence === hoyISO).length;
+  const enSemana = grupos.filter(g => g.vence && g.vence > hoyISO && g.vence <= sumarDias(hoyISO, 7)).length;
+  const [filtro, setFiltro] = useState(null); // panel de Hoy: null (todo), "hoy", "atrasados" o "semana"
   const criticas = grupos.filter(g => g.vence && g.vence <= sumarDias(hoyISO, -DIAS_VENCIDO_GRAVE)).length;
   // El título dice lo que hay para hacer: es lo primero que se lee al abrir la app
   const plural = (n, uno, muchos) => `${n} ${n === 1 ? uno : muchos}`;
-  // Sin rojo: la alarma está en el encabezado de Atrasados. El orden es el de la lista: primero lo de hoy, después lo atrasado
-  const atrasadasTxt = plural(atrasadas, "atrasada", "atrasadas");
+  // Lo atrasado, en rojo (como el encabezado de Atrasados). El orden es el de la lista: primero lo de hoy, después lo atrasado
+  const atrasadasTxt = <span className="rojo">{plural(atrasadas, "atrasada", "atrasadas")}</span>;
   const tituloGrande = atrasadas && paraHoy ? <>Tenés {paraHoy} para hoy<br />y {atrasadasTxt}.</>
     : atrasadas ? <>Tenés {atrasadasTxt}.</>
     : paraHoy ? <>Tenés {plural(paraHoy, "tarea", "tareas")} para hoy.</> : "Nada atrasado ni para hoy.";
@@ -116,18 +118,35 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
         <CintaSemana grupos={grupos} />
       </header>
 
+      <div className="hoy-cuerpo">
+      {/* Secciones de Hoy con su contador: filtran la lista. "Entró por el portal" lleva a los casos nuevos */}
+      <nav className="panel-hoy" aria-label="Secciones de Hoy">
+        {[[null, "Todo", grupos.length], ["hoy", "Para hoy", paraHoy], ["atrasados", "Atrasados", atrasadas], ["semana", "Esta semana", enSemana]].map(([k, l, n]) => (
+          <button key={l} type="button" className={k === "atrasados" && n ? "rojo" : undefined} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
+            <span>{l}</span><b>{n}</b>
+          </button>
+        ))}
+        {nuevos.length > 0 && (
+          <button type="button" aria-pressed={false} onClick={() => document.getElementById("hoy-portal")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            <span>Entró por el portal</span><b>{nuevos.length}</b>
+          </button>
+        )}
+      </nav>
+      <div className="hoy-col">
       <RecepcionHoy allCasos={allCasos} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId, pestana: "documentos" })} />
 
-      <div><NuevosPortal casos={nuevos} onCasoLocal={onCasoLocal} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId })} /></div>
+      <div id="hoy-portal" style={{ scrollMarginTop: 24 }}><NuevosPortal casos={nuevos} onCasoLocal={onCasoLocal} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId })} /></div>
       <ConsultasWeb todosLosPas={todosLosPas} onCasoLocal={onCasoLocal} onAbrir={(c, pasId) => setAbierto({ caso: c, pasId })} />
 
       {/* Lo que hay que hacer y, al lado, la plata que falta entrar y la agenda */}
       <div className="dash-cols" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.9fr) minmax(0, 1fr)", gap: 20, alignItems: "start" }}>
-        <ParaHacer tareas={tareas} cal={cal} onAbrir={abrirTarea} onHecho={alHecho} onPosponer={alPosponer} onReiterar={alReiterar} />
+        <ParaHacer tareas={tareas} cal={cal} filtro={filtro} onAbrir={abrirTarea} onHecho={alHecho} onPosponer={alPosponer} onReiterar={alReiterar} />
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           <div><CobrosResumen cobros={cobros} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId })} onVerTodos={() => onIrA?.("analisis")} /></div>
           <AgendaHoy allCasos={allCasos} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId })} />
         </div>
+      </div>
+      </div>
       </div>
 
       {abierto && (
