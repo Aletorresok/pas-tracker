@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "../context/ThemeContext.jsx";
 import Icono from "./ui/Icono.jsx";
 import { cerrarSesion } from "./LoginGate.jsx";
@@ -103,80 +103,65 @@ export default function SidebarNav({ pasCount, mainTab, setMainTab, autobackupFe
   const { T } = useTheme();
   const [showMenu, setShowMenu] = useState(false);
   const [showMas, setShowMas] = useState(false);
+  // Nombres del menú desplegados (se recuerda en este navegador); el CSS lee data-nombres en <html>
+  const [nombres, setNombres] = useState(() => { try { return localStorage.getItem("atglex:nombres") === "1"; } catch { return false; } });
+  useEffect(() => {
+    if (nombres) document.documentElement.dataset.nombres = ""; else delete document.documentElement.dataset.nombres;
+    try { localStorage.setItem("atglex:nombres", nombres ? "1" : "0"); } catch { /* sin storage */ }
+  }, [nombres]);
 
   const utilidades = { autobackupFecha, onBackup, onRestore, onCopiaCompleta, copiaFecha };
 
   return (
     <>
-      {/* ── MENÚ LATERAL (compu) ── */}
-      <aside className="sidebar" style={{
-        width: 232, background: T.card, border: `1px solid ${T.border}`,
-        flexDirection: "column", justifyContent: "space-between",
-        position: "fixed", top: 0, bottom: 0, left: 0, zIndex: 100, padding: "20px 12px",
-      }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 24, paddingLeft: 8 }}>
-            <Logo alto={24} />
-            <div>
-              <div className="nav-lbl display" style={{ fontSize: 16, fontWeight: 700, color: T.text }}>ATG Lex</div>
-              {pasCount > 0 && <div className="nav-lbl" style={{ fontSize: 12, color: T.muted }}>{pasCount.toLocaleString("es-AR")} contactos</div>}
+      {/* ── BARRA DE ÍCONOS (compu) ── una pastilla flotante; el nombre aparece al pasar el mouse
+          o siempre, si se despliegan los nombres (botón de abajo; se recuerda en este navegador) */}
+      <aside className="sidebar" aria-label="Menú">
+        <div className="rail-arriba">
+          <div className="rail-marca">
+            <Logo alto={22} />
+            <div className="nav-lbl">
+              <div className="display" style={{ fontSize: 16, fontWeight: 700, color: T.text, lineHeight: 1.2 }}>ATG Lex</div>
+              {pasCount > 0 && <div style={{ fontSize: 12, color: T.muted }}>{pasCount.toLocaleString("es-AR")} contactos</div>}
             </div>
           </div>
 
-          <button type="button" onClick={onBuscar}
-            style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", marginBottom: 12, borderRadius: "var(--r-sm)", border: `1px solid ${T.border}`, background: T.bg, color: T.muted, fontSize: 14, cursor: "pointer", textAlign: "left", font: "inherit" }}>
-            <Icono nombre="buscar" size={16} /><span className="nav-lbl" style={{ flex: 1 }}>Buscar</span>
-            <span className="nav-lbl" style={{ fontSize: 11, border: `1px solid ${T.border2 || T.border}`, borderRadius: "var(--r-xs)", padding: "0 5px" }}>Ctrl K</span>
+          <button type="button" className="nav-item" data-tip="Buscar (Ctrl K)" aria-label="Buscar" onClick={onBuscar}>
+            <Icono nombre="buscar" /><span className="nav-lbl" style={{ flex: 1 }}>Buscar</span>
+            <span className="nav-lbl rail-atajo">Ctrl K</span>
           </button>
 
-          <nav style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <nav className="rail-nav">
             {GRUPOS.map(g => (
-              <div key={g.t} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <div key={g.t} className="rail-grupo">
                 <div className="nav-grupo">{g.t}</div>
-            {g.ks.map(k => TABS.find(t => t.k === k)).map(t => {
-              const active = esActiva(t, mainTab);
-              return (
-                <button
-                  key={t.k}
-                  type="button"
-                  className="nav-item"
-                  title={t.l}
-                  onClick={() => setMainTab(t.k)}
-                  aria-current={active ? "page" : undefined}
-                  style={{
-                    display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "9px 10px",
-                    borderRadius: "var(--r-sm)", border: "none", background: "transparent",
-                    color: active ? T.accentInk : T.text, fontSize: 14, fontWeight: active ? 600 : 500,
-                    cursor: "pointer", textAlign: "left",
-                  }}
-                >
-                  <span style={{ color: active ? T.accentInk : T.muted, display: "flex" }}><Icono nombre={t.icon} /></span>
-                  <span className="nav-lbl">{t.l}</span>
-                </button>
-              );
-            })}
+                {g.ks.map(k => TABS.find(t => t.k === k)).map(t => (
+                  <button key={t.k} type="button" className="nav-item" data-tip={t.l} aria-label={t.l}
+                    onClick={() => setMainTab(t.k)} aria-current={esActiva(t, mainTab) ? "page" : undefined}>
+                    <Icono nombre={t.icon} /><span className="nav-lbl">{t.l}</span>
+                  </button>
+                ))}
               </div>
             ))}
           </nav>
         </div>
 
-        <div style={{ position: "relative", borderTop: `1px solid ${T.border}`, paddingTop: 12 }}>
-          <button type="button" className="nav-item" title="Ajustes" onClick={() => setMainTab("ajustes")} aria-current={mainTab === "ajustes" ? "page" : undefined}
-            style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, background: mainTab === "ajustes" ? T.card2 : "transparent", border: "none", borderRadius: "var(--r-sm)", color: mainTab === "ajustes" ? T.text : T.sub, padding: "9px 10px", cursor: "pointer", fontSize: 14, fontWeight: mainTab === "ajustes" ? 600 : 500 }}>
-            <span style={{ color: mainTab === "ajustes" ? T.accent : "inherit", display: "flex" }}><Icono nombre="rutina" /></span> <span className="nav-lbl">Ajustes</span>
+        <div className="rail-abajo">
+          <button type="button" className="nav-item" data-tip="Ajustes" aria-label="Ajustes" onClick={() => setMainTab("ajustes")} aria-current={mainTab === "ajustes" ? "page" : undefined}>
+            <Icono nombre="rutina" /><span className="nav-lbl">Ajustes</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setShowMenu(v => !v)}
-            aria-expanded={showMenu}
-            style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, background: "transparent", border: "none", borderRadius: "var(--r-sm)", color: T.sub, padding: "9px 10px", cursor: "pointer", fontSize: 14, fontWeight: 500 }}
-          >
-            <Icono nombre="paleta" /> <span className="nav-lbl">Apariencia y backup</span>
+          <button type="button" className="nav-item" data-tip="Apariencia y backup" aria-label="Apariencia y backup" onClick={() => setShowMenu(v => !v)} aria-expanded={showMenu}>
+            <Icono nombre="paleta" /><span className="nav-lbl">Apariencia y backup</span>
+          </button>
+          <button type="button" className="nav-item" data-tip={nombres ? "Ocultar los nombres" : "Mostrar los nombres"} aria-label={nombres ? "Ocultar los nombres del menú" : "Mostrar los nombres del menú"}
+            aria-pressed={nombres} onClick={() => setNombres(v => !v)}>
+            <span style={{ display: "flex", transform: nombres ? "rotate(90deg)" : "rotate(-90deg)", transition: "transform .2s var(--ease)" }}><Icono nombre="chevron" /></span>
+            <span className="nav-lbl">Ocultar los nombres</span>
           </button>
           {showMenu && (
             <>
               <div style={{ position: "fixed", inset: 0, zIndex: 98 }} onClick={() => setShowMenu(false)} />
-              <div style={{ position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: 6, background: T.card, border: `1px solid ${T.border}`, borderRadius: "var(--r-sm)", padding: 6, zIndex: 99, boxShadow: T.shadow }}>
+              <div className="rail-menu">
                 <MenuUtilidades {...utilidades} onClose={() => setShowMenu(false)} />
               </div>
             </>
@@ -195,21 +180,21 @@ export default function SidebarNav({ pasCount, mainTab, setMainTab, autobackupFe
           const active = esActiva(t, mainTab);
           return (
             <button key={t.k} type="button" onClick={() => { setMainTab(t.k); setShowMas(false); }} aria-current={active ? "page" : undefined}
-              style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "none", border: "none", padding: "4px 0", cursor: "pointer", color: active ? T.accentInk : T.muted, fontSize: 11, fontWeight: active ? 600 : 500 }}>
-              <Icono nombre={t.icon} size={20} />{t.l}
+              style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, background: "none", border: "none", padding: "2px 0", cursor: "pointer", color: active ? T.accentInk : T.muted, fontSize: 11, fontWeight: active ? 600 : 500 }}>
+              <span className="bn-ico"><Icono nombre={t.icon} size={20} /></span>{t.l}
             </button>
           );
         })}
         <button type="button" onClick={() => setShowMas(v => !v)} aria-expanded={showMas}
-          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "none", border: "none", padding: "4px 0", cursor: "pointer", color: !TABS_MOVIL.includes(mainTab) || showMas ? T.accentInk : T.muted, fontSize: 11, fontWeight: 500 }}>
-          <Icono nombre="mas" size={20} />Más
+          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, background: "none", border: "none", padding: "2px 0", cursor: "pointer", color: !TABS_MOVIL.includes(mainTab) || showMas ? T.accentInk : T.muted, fontSize: 11, fontWeight: 500 }}>
+          <span className="bn-ico"><Icono nombre="mas" size={20} /></span>Más
         </button>
       </nav>
 
       {showMas && (
         <>
           <div style={{ position: "fixed", inset: 0, zIndex: 140, background: "color-mix(in srgb, #000 35%, transparent)" }} onClick={() => setShowMas(false)} />
-          <div style={{ position: "fixed", left: 8, right: 8, bottom: "calc(70px + env(safe-area-inset-bottom, 0px))", zIndex: 145, background: T.card, border: `1px solid ${T.border}`, borderRadius: "var(--r-md)", padding: 8, boxShadow: T.shadow }}>
+          <div style={{ position: "fixed", left: 8, right: 8, bottom: "calc(96px + env(safe-area-inset-bottom, 0px))", zIndex: 145, background: T.card, border: `1px solid ${T.border}`, borderRadius: "var(--r-md)", padding: 8, boxShadow: T.shadow }}>
             {TABS.filter(t => !TABS_MOVIL.includes(t.k)).map(t => (
               <button key={t.k} type="button" onClick={() => { setMainTab(t.k); setShowMas(false); }}
                 style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, background: esActiva(t, mainTab) ? T.card2 : "none", border: "none", color: T.text, padding: "12px", cursor: "pointer", fontSize: 15, textAlign: "left", borderRadius: "var(--r-sm)" }}>

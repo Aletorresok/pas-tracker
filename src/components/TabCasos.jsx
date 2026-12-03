@@ -235,7 +235,7 @@ export default function TabCasos({ pas, casos, onEliminarCaso, onRestaurarCaso, 
 
       {/* La fila común (ui/FilaAsunto): la misma en Hoy, Casos PAS y Expedientes, en compu y en celular */}
       {filtrados.length > 0 && (
-        <div className="lista-plana lista-filas" style={{ boxShadow: "var(--sh-1)" }}>
+        <div className="lista-plana lista-filas">
           {filtrados.map(c => (
             <FilaAsunto key={c.id} onAbrir={() => alternar(c.id)} seleccionada={abiertoId === c.id} aria-haspopup="dialog" {...menuCaso(c)}
               quien={nombrePropio(c.asegurado) || "Sin nombre"}
