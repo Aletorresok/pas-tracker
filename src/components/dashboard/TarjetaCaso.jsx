@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
-import { describirPlazo, fechaLocalISO, sumarDias, fmtMoney, primerNombre, nombrePropio } from "../../utils/formatters.js";
+import { describirPlazo, fechaLocalISO, sumarDias, primerNombre, nombrePropio } from "../../utils/formatters.js";
 import { propsMenu } from "../ui/MenuContextual.jsx";
 import Boton from "../ui/Boton.jsx";
 import Icono from "../ui/Icono.jsx";
 import { linkWhatsApp } from "../../utils/mensajes.js";
+import FilaAsunto, { cuandoCorto, caratulaCorta } from "../ui/FilaAsunto.jsx";
 
-const NIVEL = { vencido: "var(--bad)", hoy: "var(--warn)", pronto: "var(--warn)", tranquilo: "var(--info)" };
 // Avisos que se callan mientras el caso tenga una próxima acción con plazo vigente (metricas.js: tareasPendientes)
 const AVISOS = new Set(["quieto", "pedir_respuesta", "firma", "cobro"]);
 const PLAZOS = [["Mañana", 1], ["3 d", 3], ["7 d", 7], ["14 d", 14]];
@@ -26,10 +26,11 @@ function ChipsPlazo({ valor, onElegir }) {
   );
 }
 
-// Un caso (o expediente) con todos sus pendientes, en una fila: tilde, quién, qué hay que hacer, plazo y acciones.
+// Un caso (o expediente) con todos sus pendientes, en la fila común (ui/FilaAsunto): tilde, quién, qué sigue (los otros pendientes en gris),
+// cuánto y cuándo; Posponer, Reiteré hoy y WhatsApp aparecen en la fila elegida.
 // El tilde marca "Hecho" (la acción va a la bitácora y se carga la próxima) y "Posponer" corre el plazo de la próxima acción;
 // con expediente, solo si tiene próxima acción. Tocar la fila abre la ficha; click derecho, el menú del caso.
-export default function TarjetaCaso({ grupo, chip, tipos, menu, onAbrir, onHecho, onPosponer, onReiterar }) {
+export default function TarjetaCaso({ grupo, cuando, tipos, menu, onAbrir, onHecho, onPosponer, onReiterar }) {
   const [modo, setModo] = useState(null); // null | "hecho" | "posponer"
   const [nueva, setNueva] = useState("");
   const [vence, setVence] = useState(sumarDias(fechaLocalISO(), 7));
@@ -38,7 +39,6 @@ export default function TarjetaCaso({ grupo, chip, tipos, menu, onAbrir, onHecho
   const { caso, expediente } = grupo;
   const sujeto = caso || expediente; // a quién se le guarda la próxima acción
   const esExp = !caso && !!expediente;
-  const p = grupo.vence ? describirPlazo(grupo.vence) : null;
   const tieneAccion = !!sujeto?.proxima_accion?.trim();
   const quieto = grupo.tareas.some(t => t.tipo === "quieto");
   const monto = grupo.tareas.find(t => t.monto)?.monto;
@@ -47,7 +47,15 @@ export default function TarjetaCaso({ grupo, chip, tipos, menu, onAbrir, onHecho
   const faltaFecha = conAvisos && (!vence || vence < fechaLocalISO());
   const conAcciones = caso || (esExp && tieneAccion);
   const sub = caso ? [caso.compania_aseguradora, caso.patente].filter(Boolean).join(" · ")
-    : expediente ? ["Expediente", expediente.numero].filter(Boolean).join(" · ") : "";
+    : expediente ? caratulaCorta(expediente.caratula).objeto || "Expediente" : "";
+  const quien = expediente && !caso ? caratulaCorta(expediente.caratula).partes : nombrePropio(grupo.titulo);
+  // Qué sigue: la próxima acción (o el primer pendiente); el resto va en gris a continuación, sin etiqueta aparte
+  const etiqueta = t => (t.tipo !== "accion" ? `${tipos[t.tipo] || "Tarea"}: ` : "");
+  const principal = grupo.tareas.find(t => t.tipo === "accion") || grupo.tareas[0];
+  const otras = grupo.tareas.filter(t => t !== principal);
+  const sigue = principal ? `${etiqueta(principal)}${principal.detalle || ""}` : "";
+  const motivo = otras.map(t => `${etiqueta(t)}${t.detalle || ""}`).join(" · ");
+  const cuandoFila = cuando || (grupo.vence ? cuandoCorto(describirPlazo(grupo.vence)) : { texto: "sin plazo", nivel: "tranquilo" });
   const wa = caso?.telefono_asegurado ? linkWhatsApp(caso.telefono_asegurado, `Hola ${primerNombre(caso.asegurado)}, te escribo por tu reclamo.`.replace("Hola , ", "Hola, ")) : null;
 
   // enCurso: un segundo Enter (o doble click) mientras guarda no repite la acción en la bitácora
@@ -68,7 +76,7 @@ export default function TarjetaCaso({ grupo, chip, tipos, menu, onAbrir, onHecho
     if (k === "enter") { e.preventDefault(); onAbrir(grupo); return; }
     if (["j", "k", "arrowdown", "arrowup"].includes(k)) {
       e.preventDefault();
-      const filas = [...(e.currentTarget.closest(".lista-filas")?.querySelectorAll(".ft") || [])];
+      const filas = [...(e.currentTarget.closest(".lista-filas")?.querySelectorAll(".fila") || [])];
       const i = filas.indexOf(e.currentTarget) + (k === "j" || k === "arrowdown" ? 1 : -1);
       if (filas[i]) { filas[i].focus(); filas[i].scrollIntoView({ block: "nearest" }); }
       return;
@@ -81,38 +89,22 @@ export default function TarjetaCaso({ grupo, chip, tipos, menu, onAbrir, onHecho
   };
 
   return (
-    <div className="ft" tabIndex={0} onClick={() => !modo && onAbrir(grupo)} {...(menu ? propsMenu(menu) : {})}
-      onKeyDown={alTeclear}>
-
-      <span {...aislar}>
-        {conAcciones
-          ? <button type="button" className="ft-check" onClick={abrirHecho} aria-label={tieneAccion ? "Marcar como hecho" : "Cargar próxima acción"} title={tieneAccion ? "Hecho" : "Cargar próxima acción"}><Icono nombre="check" size={14} /></button>
-          : <span className="ft-check" aria-hidden="true" style={{ borderStyle: "dashed", cursor: "default" }} />}
-      </span>
-
-      <div style={{ minWidth: 0 }}>
-        <div className="ft-titulo">{grupo.titulo}</div>
-        {sub && <div className="ft-sub">{sub}</div>}
-      </div>
-
-      <ul className="ft-detalle">
-        {grupo.tareas.map(t => (
-          <li key={t.id}>{t.tipo !== "accion" && <><small>{tipos[t.tipo] || "Tarea"}</small> · </>}{t.detalle}</li>
-        ))}
-      </ul>
-
-      <span style={{ display: "flex", alignItems: "center", gap: 8, justifySelf: "end" }}>
-        {monto ? <span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{fmtMoney(monto)}</span> : null}
-        {chip || <span className={`plazo num${p?.grave ? " plazo-grave" : ""}`} style={{ "--tono": p ? NIVEL[p.nivel] : "var(--muted)" }}>{p?.grave && <Icono nombre="alerta" size={12} stroke={2.2} />}{p ? p.texto : "Sin plazo"}</span>}
-      </span>
-
-      <span className="ft-acciones" {...aislar}>
+    <FilaAsunto quien={quien} contexto={sub} sigue={sigue} motivo={motivo} monto={monto} cuando={cuandoFila}
+      onAbrir={() => !modo && onAbrir(grupo)} seleccionada={!!modo} {...(menu ? propsMenu(menu) : {})} onKeyDown={alTeclear}
+      inicio={
+        <span {...aislar}>
+          {conAcciones
+            ? <button type="button" className="ft-check" onClick={abrirHecho} aria-label={tieneAccion ? "Marcar como hecho" : "Cargar próxima acción"} title={tieneAccion ? "Hecho" : "Cargar próxima acción"}><Icono nombre="check" size={14} /></button>
+            : <span className="ft-check" aria-hidden="true" style={{ borderStyle: "dashed", cursor: "default" }} />}
+        </span>
+      }
+      acciones={(conAcciones && !modo && (tieneAccion || (quieto && onReiterar))) || wa ? <>
         {conAcciones && !modo && <>
           {tieneAccion && <button type="button" className="ft-btn" onClick={() => setModo("posponer")}>Posponer</button>}
           {quieto && onReiterar && <button type="button" className="ft-btn" disabled={guardando} onClick={() => correr(() => onReiterar(caso))}>{guardando ? "Guardando…" : "Reiteré hoy"}</button>}
         </>}
         {wa && <a className="ft-btn wa" href={wa} target="_blank" rel="noreferrer" aria-label={`Escribir por WhatsApp a ${nombrePropio(caso.asegurado)}`} title="WhatsApp"><Icono nombre="mensaje" size={16} /></a>}
-      </span>
+      </> : null}>
 
       {modo === "hecho" && (
         <div className="ft-form" {...aislar}>
@@ -136,6 +128,6 @@ export default function TarjetaCaso({ grupo, chip, tipos, menu, onAbrir, onHecho
           <div><Boton tamaño="sm" variante="fantasma" onClick={() => setModo(null)}>Cancelar</Boton></div>
         </div>
       )}
-    </div>
+    </FilaAsunto>
   );
 }

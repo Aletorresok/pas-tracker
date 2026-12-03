@@ -29,7 +29,7 @@
 **Pestañas del estudio**
 *   `TabDashboard.jsx` (**Hoy**) — título con lo que hay para hacer ("Tenés 3 para hoy y 9 atrasadas"), Documentación recibida, Nuevos del portal, dos columnas: Para hacer en lista compacta (izquierda) · Por cobrar + Agenda (derecha),. Sin KPIs (están en Finanzas y Análisis).
     *   `dashboard/RecepcionHoy.jsx` · `NuevosPortal.jsx` · `ParaHacer.jsx` (una tarjeta por caso con todos sus pendientes, `TarjetaCaso.jsx`; grupos Para hoy · Atrasados (3 a la vista, el resto plegado) · Esta semana, y plegado "lo que viene después y sin plazo"; acciones rápidas Hecho + nueva acción, Posponer, Reiteré hoy) · `CobrosResumen.jsx` · `AgendaHoy.jsx` (14 días).
-*   `TabCasos.jsx` (**Casos**) — tabla con chips (Activos, Todos, Sin DNI, por estado), orden, filas de dos líneas en celular. Botón **Papelera** (`casos/Papelera.jsx`: casos eliminados de los últimos 30 días con "Recuperar").
+*   `TabCasos.jsx` (**Casos**) — embudo por etapa (filtra), chips (Activos, Todos, Datos faltantes, A quién le toca), "Ordenar por" (Qué sigue, Asegurado, Etapa, Monto) y la lista con la fila común (`ui/FilaAsunto.jsx`), igual en compu y celular. Botón **Papelera** (`casos/Papelera.jsx`: casos eliminados de los últimos 30 días con "Recuperar").
     *   `casos/FilaExpandida.jsx` — edición rápida con autoguardado (estado, próxima acción + plazo, DNI, mensaje al cliente, montos) + "Avisar por WhatsApp".
 *   `TabProspeccion.jsx` (**Contactos**; la clave interna sigue siendo `prospeccion`) — Sin contactar (orden por defecto: teléfono, alfanumérico; `TabContactos.jsx`, paginado en servidor), Contactados / Descartados (`prospeccion/ListaContactados.jsx`); fila `PASCard.jsx` con botón Registrar (y Mail si no tiene teléfono); registrar contacto `ContactModal.jsx`.
 *   `TabClientes.jsx` (**Clientes**) — incluye el acceso al portal (antes pestaña Portal): botón "Link del portal", marca "portal" en la fila y, al desplegar, "Dar acceso al portal" / "Quitar" (`clientes/AccesoPortal.jsx`). Tabla de PAS clientes (en curso, casos, ritmo); fila desplegada con datos del PAS (desde cuándo, compañías), "Resumen del mes" (`clientes/ResumenMensual.jsx`), nuevo caso / PAS manual (`clientes/ModalesCliente.jsx`) y sus casos.
@@ -145,6 +145,13 @@
 - [ ] Faltan claves primarias/índices documentados en `schema.sql` (el export no los incluyó).
 
 ## 📝 Registro de Cambios
+
+### 2026-11-29 — Fila común para Hoy, Casos PAS y Expedientes (rama `fila-comun`)
+*   Cambio 2 de la propuesta de rediseño. **`ui/FilaAsunto.jsx`**: una sola fila para las tres listas. Renglón 1: quién en negrita y, en gris, compañía · patente · etapa (Casos) o materia · estado · cliente (Expedientes). Renglón 2: qué sigue y, en gris, el motivo (en Hoy, los otros pendientes del caso, sin etiqueta aparte). A la derecha: cuánto (entero, cifras tabulares) y cuándo, un solo número de días ("hace 32 d" en rojo, "hoy" en negrita, lo demás en gris; `cuandoCorto`). Estilos `.fila*` y `.lista-plana` en `index.css`.
+*   **Botones solo en la fila elegida** (mouse encima, teclado o marcada): aparecen encima del final del texto, con el fondo de la fila, sin ocupar lugar. En pantallas táctiles quedan siempre, en su renglón. El tilde de Hecho sigue al principio de la fila en Hoy.
+*   **Hoy** (`TarjetaCaso.jsx`, `ParaHacer.jsx`): usa la fila común; la etiqueta de plazo con fondo (`.plazo`, `.plazo-grave`, borradas) y el chip de días hábiles pasan a texto (`describirPendiente` de `ChipPendiente.jsx`). Atajos J/K, H, P, R, W iguales (ahora sobre `.fila`; se borró la grilla `.ft`).
+*   **Casos PAS** (`TabCasos.jsx`): sale la tabla (y la de celular); el orden pasa a chips "Ordenar por" (tocar el elegido invierte el sentido). La etapa va en gris en el renglón 1; para moverla, click derecho → Mover a. "Sin movimiento" deja de verse en la lista (sigue en la ficha). Sin monto no muestra nada ("A definir" si corresponde).
+*   **Expedientes** (`TabExpedientes.jsx`): carátula corta en minúscula (`caratulaCorta`: "Méndez Laura c/ Distribuidora Sur" + materia en gris; la completa al pasar el mouse y en la ficha). Salen la cabecera de columnas, la columna Cliente (pasa al gris) y los chips de plazo con fondo.
 
 ### 2026-11-29 — Fuente nueva: Fraunces + Source Sans 3 (rama `fuente-fraunces`)
 *   Elegida entre 5 propuestas: Inter + Space Grotesk eran las de casi todas las apps hechas con IA. `index.html` carga Fraunces (variable, `opsz` 9–144, peso 400–800), Source Sans 3 (400–700) e IBM Plex Mono (sin cambios).

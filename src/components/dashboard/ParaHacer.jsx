@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fechaLocalISO, sumarDias } from "../../utils/formatters.js";
 import { itemsCaso, itemsExpediente } from "../../utils/menus.js";
-import ChipPendiente from "../expediente/ChipPendiente.jsx";
+import { describirPendiente } from "../expediente/ChipPendiente.jsx";
+import { cuandoCorto } from "../ui/FilaAsunto.jsx";
 import Ilustracion from "../ui/Ilustracion.jsx";
 import TarjetaCaso from "./TarjetaCaso.jsx";
 
@@ -46,8 +47,8 @@ export default function ParaHacer({ tareas, cal, onAbrir, onHecho, onPosponer, o
     const alTeclear = e => {
       if (e.key.toLowerCase() !== "j" || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
-      if (t.closest?.("input, textarea, select, [contenteditable=true], .ft") || document.querySelector('[role="dialog"]')) return;
-      const primera = lista.current?.querySelector(".ft");
+      if (t.closest?.("input, textarea, select, [contenteditable=true], .fila") || document.querySelector('[role="dialog"]')) return;
+      const primera = lista.current?.querySelector(".fila");
       if (primera) { e.preventDefault(); primera.focus(); primera.scrollIntoView({ block: "nearest" }); }
     };
     window.addEventListener("keydown", alTeclear);
@@ -68,7 +69,7 @@ export default function ParaHacer({ tareas, cal, onAbrir, onHecho, onPosponer, o
     const plazo = g.tareas.find(t => t.plazo && t.vence);
     return (
       <TarjetaCaso key={g.id} grupo={g} tipos={TIPO} onAbrir={abrir}
-        chip={plazo ? <ChipPendiente pendiente={plazo.plazo} cal={cal} jurisdiccion={plazo.jurisdiccion} /> : undefined}
+        cuando={plazo ? cuandoCorto(describirPendiente(plazo.plazo, cal, plazo.jurisdiccion)) : undefined}
         menu={() => g.caso ? itemsCaso(g.caso, { abrir: () => abrir(g) })
           : g.expediente ? itemsExpediente(g.expediente, { abrir: () => abrir(g) }) : [{ label: "Abrir", onClick: () => abrir(g) }]}
         onHecho={onHecho} onPosponer={onPosponer} onReiterar={onReiterar} />
