@@ -58,3 +58,22 @@ export default function EtapasCaso({ estado, onChange, fechas = {} }) {
     </div>
   );
 }
+
+// Etapa en corto (ficha): "Reclamado · paso 3 de 6" y una barra fina. Mediación y juicio cuentan como paso solo si el caso está ahí.
+// Tocar "Cambiar" despliega la línea de etapas completa (EtapasCaso) debajo.
+export function EtapaCompacta({ estado, abierta, onAlternar }) {
+  const info = ESTADOS_CASO.find(e => e.key === estado);
+  const pasos = PASOS.filter(p => !OPCIONALES[p.key] || OPCIONALES[p.key].includes(estado));
+  const idx = pasos.findIndex(p => p.key === estado);
+  const desistido = estado === "desistido";
+  const pct = desistido || idx < 0 ? 0 : ((idx + 1) / pasos.length) * 100;
+  return (
+    <div className="etapa-corta">
+      <div className="etapa-corta-linea">
+        <span><b>{info?.label || "Sin etapa"}</b>{!desistido && idx >= 0 && <span className="fila-gris"> · paso {idx + 1} de {pasos.length}</span>}</span>
+        <button type="button" className="link-sutil" onClick={onAlternar} aria-expanded={abierta}>{abierta ? "Listo" : "Cambiar etapa"}</button>
+      </div>
+      <div className="etapa-corta-barra" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
+    </div>
+  );
+}

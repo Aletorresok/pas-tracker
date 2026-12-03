@@ -702,3 +702,21 @@ h1 { font-weight: 560; }
   .bottom-nav { border-color: transparent; background: var(--brillo) padding-box, var(--metal) padding-box, var(--metal-borde) border-box; }
   .bottom-nav button[aria-current="page"] .bn-ico { background: var(--metal-activo); box-shadow: inset 0 1px 0 #FFFFFF1F, 0 0 0 1px #00000040; }
 }
+
+/* ── FICHA (2026-12) · encabezado en una línea, una sola acción a la vista, etapa en corto, pestañas como pastillas ── */
+.ficha-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding-right: 44px; }
+.ficha-quien { min-width: 0; flex: 1 1 260px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.ficha-nombre { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
+.ficha-quien .fila-gris { font-size: 14px; }
+.ficha-acciones { display: flex; align-items: center; gap: 8px; flex: none; }
+.etapa-corta { display: flex; flex-direction: column; gap: 8px; }
+.etapa-corta-linea { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; }
+.etapa-corta-barra { height: 4px; border-radius: var(--r-pill); background: var(--card2); overflow: hidden; }
+.etapa-corta-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--metal-elev-borde); transition: width .3s var(--ease); }
+:root[data-theme="dark"] .etapa-corta-barra > span { background: linear-gradient(90deg, #8D9AB2, #C4CEDF); }
+:root:not([data-theme="dark"]) .etapa-corta-barra > span { background: linear-gradient(90deg, #3F4C63, #1E2A3E); }
+.pestanas-pastilla { display: flex; gap: 4px; margin-top: 14px; overflow-x: auto; scrollbar-width: none; }
+.pestanas-pastilla::-webkit-scrollbar { display: none; }
+.pestana-pastilla { flex: none; padding: 7px 14px; border: 1px solid transparent; border-radius: var(--r-pill); background: none; color: var(--sub); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.pestana-pastilla:hover:not([aria-selected="true"]) { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); filter: none; }
+.pestana-pastilla[aria-selected="true"] { color: var(--text); font-weight: 600; background: var(--brillo) padding-box, var(--metal-elev) padding-box, var(--metal-elev-borde) border-box; box-shadow: var(--sh-1); }

@@ -146,6 +146,13 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-03 — Ficha del caso y del expediente en el estilo pizarra (rama `ficha-pizarra`)
+*   Cambio 3 de la propuesta. **Encabezado en una línea** (`.ficha-cabeza`): nombre (o carátula corta, con la completa en el `title`) y, en gris, compañía · patente · PAS (o objeto · juzgado · expte.). "Derivado" queda debajo, chico.
+*   **Una sola acción a la vista: Generar escrito.** El resto va en ⋯: en el caso, Exportar PDF, Ampliar/Achicar, Mediación o juicio, Desistir/Reactivar y Eliminar; en el expediente, Abrir en el portal. El estado del expediente sigue a la vista (selector).
+*   **"Guardado" solo se ve mientras guarda o si falló.**
+*   **Etapa en corto** (`EtapaCompacta` en `EtapasCaso.jsx`): "Reclamado · paso 3 de 6" y una barra fina. "Cambiar etapa" despliega la línea de etapas completa (`verEtapas`). Mediación y juicio cuentan como paso solo si el caso está ahí.
+*   **Pestañas como pastillas** (`.pestanas-pastilla`, `.pestana-pastilla`): la elegida, en metal levantado. "Qué sigue" ya era lo primero del Resumen.
+
 ### 2026-12-03 — Estética "pizarra metálica" (rama `estetica-gemini`)
 *   Tomada de las imágenes que hizo Gemini sobre las capturas de la app (carpeta `Diagnostico ATG Lex 2026-11-29/propuesta/para-gemini`). Casi monocromo: rojo = atrasado, dorado = plata.
 *   **Tokens nuevos** (`index.css`): paleta pizarra (claro gris azulado, oscuro azul noche), `--fondo-app` (degradé del fondo), `--rail*` (barra de íconos), `--elev*` (lo elegido), y el bloque **METAL**: `--sup`/`--sup-borde` (superficies), `--metal*` (barra), `--metal-elev*` (lo elegido), `--metal-activo` (ícono activo), `--brillo` (reflejo en diagonal). El brillo metálico sale de un degradé vertical en el relleno (`padding-box`) y otro en el borde (`border-box`).
@@ -154,7 +161,6 @@
 *   **Hoy:** panel con las secciones y sus contadores (Todo, Para hoy, Atrasados, Esta semana, Entró por el portal) que filtra Para hacer (`filtro` en `ParaHacer`). En pantallas de 1280 px o más va al costado, si no, arriba como fila de botones. Los grupos se pliegan tocando el encabezado (chevron + contador). El título vuelve a marcar en rojo lo atrasado. Hoy usa el ancho mayor.
 *   **Filas como tarjetas sueltas** (`.lista-filas`, `.lista-plana`, `.grupo-filas`); la elegida o con el mouse encima, levantada. **Etapas de Casos PAS** en mosaicos (nombre arriba, número grande). Chips elegidos, levantados.
 *   **Celular:** barra inferior flotante con el ícono activo en un cuadrado oscuro (`.bn-ico`).
-*   Pendiente: la ficha del caso y del expediente con este estilo (cambio 3 de la propuesta).
 
 ### 2026-11-29 — Fila común para Hoy, Casos PAS y Expedientes (rama `fila-comun`)
 *   Cambio 2 de la propuesta de rediseño. **`ui/FilaAsunto.jsx`**: una sola fila para las tres listas. Renglón 1: quién en negrita y, en gris, compañía · patente · etapa (Casos) o materia · estado · cliente (Expedientes). Renglón 2: qué sigue y, en gris, el motivo (en Hoy, los otros pendientes del caso, sin etiqueta aparte). A la derecha: cuánto (entero, cifras tabulares) y cuándo, un solo número de días ("hace 32 d" en rojo, "hoy" en negrita, lo demás en gris; `cuandoCorto`). Estilos `.fila*` y `.lista-plana` en `index.css`.
