@@ -20,7 +20,7 @@ import { abrirMenu } from "./components/ui/MenuContextual.jsx";
 import { hayNovedadesCliente, avisoNovedad } from "./utils/novedadesCliente.js";
 import CasoDocumentos from "./components/caso/CasoDocumentos.jsx";
 import PlazosCaso from "./components/caso/PlazosCaso.jsx";
-import EtapasCaso from "./components/caso/EtapasCaso.jsx";
+import EtapasCaso, { EtapaCompacta } from "./components/caso/EtapasCaso.jsx";
 import SugerenciaEstado from "./components/caso/SugerenciaEstado.jsx";
 import AvisarWhatsApp from "./components/caso/AvisarWhatsApp.jsx";
 import { fechasAlCambiarEstado, textoCambioEstado, accionSugerida, ESTADOS_CON_AVISO, pideDialogoEtapa } from "./utils/flujoEstados.js";
@@ -88,6 +88,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
   const [modalEscrito, setModalEscrito] = useState(false);
   const [exportandoPDF, setExportandoPDF] = useState(false);
   const [pestana, setPestana] = useState(pestanaInicial || "resumen");
+  const [verEtapas, setVerEtapas] = useState(false); // la línea de etapas completa, desplegada desde "Cambiar etapa"
   const [ampliada, setAmpliada] = useState(() => { try { return localStorage.getItem("ficha_ancho") === "amplia"; } catch { return false; } });
   const alternarAncho = () => setAmpliada(v => { try { localStorage.setItem("ficha_ancho", v ? "normal" : "amplia"); } catch { /* sin storage */ } return !v; });
   // La ficha es un panel al costado: la pantalla de atrás se corre (CSS, html[data-ficha]) y la lista sigue a la vista
@@ -335,49 +336,57 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
         <div style={{ background: Th.bg, minHeight: "100%" }}>
 
           {/* Encabezado fijo: identidad, acciones, etapas y pestañas */}
-          <div className="modal-sticky" style={{ position: "sticky", top: 0, background: Th.card, borderBottom: `1px solid ${Th.border}`, padding: "16px 20px 0", zIndex: 50 }}>
+          <div className="modal-sticky" style={{ position: "sticky", top: 0, background: Th.card, borderBottom: `1px solid ${Th.border}`, padding: "16px 20px 12px", zIndex: 50 }}>
             <button type="button" onClick={cerrar} aria-label="Cerrar" style={{ position: "absolute", top: 14, right: 16, background: Th.card2, border: `1px solid ${Th.border}`, borderRadius: "var(--r-sm)", color: Th.sub, width: 32, height: 32, display: "grid", placeItems: "center", cursor: "pointer" }}>
               <Icono nombre="cerrar" size={16} />
             </button>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap", paddingRight: 44 }}>
-              <div style={{ minWidth: 0, flex: "1 1 280px" }}>
-                <div className="display" style={{ fontSize: "clamp(24px, 2.4vw, 32px)", fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.1, color: Th.text, overflowWrap: "anywhere" }}>{nombrePropio(formData.asegurado) || "Sin nombre"}</div>
-                <div style={{ fontSize: 13, color: Th.sub, marginTop: 4, display: "flex", flexWrap: "wrap", gap: "4px 10px", alignItems: "center" }}>
-                  {formData.patente && <span className="placa">{formData.patente}</span>}
-                  {formData.compania_aseguradora && <span>{formData.compania_aseguradora}</span>}
-                  {pasNombre && <span>PAS {pasNombre}</span>}
-                  {caso.fecha_derivacion && <span>derivado {fmtDate(caso.fecha_derivacion)}</span>}
-                </div>
+            {/* Una sola línea: quién y, en gris, compañía · patente · PAS. Una sola acción a la vista (Generar escrito); el resto en ⋯.
+                "Guardado" solo aparece mientras guarda o si falló. */}
+            <div className="ficha-cabeza">
+              <div className="ficha-quien">
+                <span className="display ficha-nombre">{nombrePropio(formData.asegurado) || "Sin nombre"}</span>
+                <span className="fila-gris">{[formData.compania_aseguradora, formData.patente, pasNombre && `PAS ${pasNombre}`].filter(Boolean).join(" · ")}</span>
               </div>
-              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <span role="status" style={{ fontSize: 12, fontWeight: 600, color: COLOR_GUARDADO[estadoGuardado], marginRight: 4 }}>
-                  {estadoGuardado === "error"
-                    ? <button type="button" onClick={() => guardarCasoRef.current?.()} style={{ background: "none", border: "none", color: "inherit", font: "inherit", cursor: "pointer", padding: 0, textDecoration: "underline" }}>{TEXTO_GUARDADO.error}</button>
-                    : TEXTO_GUARDADO[estadoGuardado]}
-                </span>
-                <Boton tamaño="sm" variante="fantasma" onClick={alternarAncho} aria-pressed={ampliada} title="Cambiar el ancho de la ficha">{ampliada ? "Achicar" : "Ampliar"}</Boton>
-                <Boton tamaño="sm" icono="pdf" onClick={handleExportarPDF} disabled={exportandoPDF}>{exportandoPDF ? "Exportando…" : "PDF"}</Boton>
+              <div className="ficha-acciones">
+                {estadoGuardado !== "guardado" && (
+                  <span role="status" style={{ fontSize: 12, fontWeight: 600, color: COLOR_GUARDADO[estadoGuardado] }}>
+                    {estadoGuardado === "error"
+                      ? <button type="button" onClick={() => guardarCasoRef.current?.()} style={{ background: "none", border: "none", color: "inherit", font: "inherit", cursor: "pointer", padding: 0, textDecoration: "underline" }}>{TEXTO_GUARDADO.error}</button>
+                      : TEXTO_GUARDADO[estadoGuardado]}
+                  </span>
+                )}
                 <Boton tamaño="sm" variante="primario" icono="escrito" onClick={() => abrirEscritos({
                   caso: { ...caso, ...formData }, pasId, dirHandle: dirHandleRef.current,
                   onDni: v => handleFormChange("dni_asegurado", v),
                   onGuardadoEnCarpeta: () => setVersionCarpeta(v => v + 1),
                   onReclamoViejo: () => setModalEscrito(true),
                 })}>Generar escrito</Boton>
-                {/* Eliminar va en el menú: en rojo al lado de "Ampliar" se tocaba sin querer (en el celular, sobre todo) */}
-                {onEliminar && (
-                  <Boton tamaño="sm" variante="fantasma" icono="mas" aria-label="Más acciones" aria-haspopup="menu" title="Más acciones" style={{ padding: "6px 8px" }}
-                    onClick={e => abrirMenu(e, [{ label: "Eliminar caso", peligro: true, onClick: eliminar }])} />
-                )}
+                <Boton tamaño="sm" variante="fantasma" icono="mas" aria-label="Más acciones" aria-haspopup="menu" title="Más acciones" style={{ padding: "6px 8px" }}
+                  onClick={e => abrirMenu(e, [
+                    { label: exportandoPDF ? "Exportando…" : "Exportar PDF", onClick: handleExportarPDF },
+                    { label: ampliada ? "Achicar la ficha" : "Ampliar la ficha", onClick: alternarAncho },
+                    { label: "Mediación o juicio…", onClick: () => setVerEtapas(true) },
+                    formData.estado === "desistido"
+                      ? { label: "Reactivar el caso", onClick: () => cambiarEstado("iniciado") }
+                      : { label: "Desistir", onClick: () => cambiarEstado("desistido") },
+                    ...(onEliminar ? [{ label: "Eliminar caso", peligro: true, onClick: eliminar }] : []),
+                  ])} />
               </div>
             </div>
+            {caso.fecha_derivacion && <div style={{ fontSize: 12, color: Th.muted, marginTop: 2 }}>derivado {fmtDate(caso.fecha_derivacion)}</div>}
 
-            <div style={{ marginTop: 16 }}>
-              {/* Cada etapa muestra la fecha en que se llegó (si está cargada) */}
-              <EtapasCaso estado={formData.estado} onChange={cambiarEstado} fechas={{
-                doc_pendiente: caso.fecha_derivacion, iniciado: formData.fecha_inicio_reclamo, reclamado: formData.fecha_reclamo,
-                con_ofrecimiento: formData.fecha_ofrecimiento, en_mediacion: formData.fecha_mediacion, en_juicio: formData.fecha_inicio_juicio,
-                esperando_pago: formData.fecha_aceptacion || formData.fecha_firma, cobrado: formData.fecha_cobro,
-              }} />
+            <div style={{ marginTop: 12 }}>
+              <EtapaCompacta estado={formData.estado} abierta={verEtapas} onAlternar={() => setVerEtapas(v => !v)} />
+              {verEtapas && (
+                <div style={{ marginTop: 12 }}>
+                  {/* Cada etapa muestra la fecha en que se llegó (si está cargada) */}
+                  <EtapasCaso estado={formData.estado} onChange={cambiarEstado} fechas={{
+                    doc_pendiente: caso.fecha_derivacion, iniciado: formData.fecha_inicio_reclamo, reclamado: formData.fecha_reclamo,
+                    con_ofrecimiento: formData.fecha_ofrecimiento, en_mediacion: formData.fecha_mediacion, en_juicio: formData.fecha_inicio_juicio,
+                    esperando_pago: formData.fecha_aceptacion || formData.fecha_firma, cobrado: formData.fecha_cobro,
+                  }} />
+                </div>
+              )}
               {deshacer && (
                 <div role="status" style={{ marginTop: 10, display: "inline-flex", gap: 12, alignItems: "center", background: "var(--text)", color: "var(--bg)", borderRadius: "var(--r-sm)", padding: "6px 12px", fontSize: 13 }}>
                   Estado cambiado a {ESTADOS_CASO.find(e => e.key === deshacer.nuevo)?.label}
@@ -395,12 +404,12 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
               )}
             </div>
 
-            <div role="tablist" aria-label="Secciones del caso" style={{ display: "flex", gap: 20, marginTop: 14, overflowX: "auto" }}>
+            <div role="tablist" aria-label="Secciones del caso" className="pestanas-pastilla">
               {PESTANAS.map(t => {
                 const activa = pestana === t.k;
                 return (
                   <button key={t.k} type="button" role="tab" id={`tab-${t.k}`} aria-selected={activa} aria-controls={`panel-${t.k}`} onClick={() => setPestana(t.k)}
-                    style={{ flex: "none", background: "none", border: "none", borderBottom: `2px solid ${activa ? "var(--accent)" : "transparent"}`, padding: "8px 0 10px", cursor: "pointer", font: "inherit", fontSize: 14, fontWeight: activa ? 600 : 500, color: activa ? Th.text : Th.sub, whiteSpace: "nowrap" }}>
+                    className="pestana-pastilla">
                     {t.l}{t.n ? <span className="num" style={{ marginLeft: 6, fontSize: 12, color: Th.muted }}>{t.n}</span> : null}
                   </button>
                 );

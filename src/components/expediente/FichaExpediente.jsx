@@ -21,6 +21,8 @@ import { PORTALES, linkPortal, nombrePortal } from "../../utils/novedadesJudicia
 import ChipPendiente from "./ChipPendiente.jsx";
 import ListaPendientes from "./ListaPendientes.jsx";
 import VentanaFicha from "../ui/VentanaFicha.jsx";
+import { caratulaCorta } from "../ui/FilaAsunto.jsx";
+import { abrirMenu } from "../ui/MenuContextual.jsx";
 
 const VACIO = { caratula: "", fuero: "Civil y Comercial", jurisdiccion: "CABA", estado: "activo", rol_cliente: "actora", visible_cliente: false };
 const aFormulario = e => Object.fromEntries(CAMPOS_EXPEDIENTE.map(k => [k, e?.[k] ?? (k === "visible_cliente" ? false : "")]));
@@ -143,42 +145,46 @@ export default function FichaExpediente({ expediente, plazos, cal, onGuardado, o
   const TEXTO_GUARDADO = { guardado: "✓ Guardado", pendiente: "Sin guardar…", guardando: "Guardando…", error: "No se guardó · reintentar" };
   const COLOR_GUARDADO = { guardado: "var(--ok)", pendiente: "var(--muted)", guardando: "var(--muted)", error: "var(--warn)" };
   const panel = k => ({ hidden: pestana !== k, role: "tabpanel", id: `panel-exp-${k}`, "aria-labelledby": `tab-exp-${k}` });
+  const corta = caratulaCorta(datos.caratula);
   const subtitulo = [datos.fuero, datos.juzgado && `Juzg. ${datos.juzgado}`, datos.secretaria && `Sec. ${datos.secretaria}`, datos.numero && `Expte. ${datos.numero}`, datos.fecha_inicio && `desde ${fmtDate(datos.fecha_inicio)}`].filter(Boolean).join(" · ");
 
   return (
     <>
       <VentanaFicha etiqueta={esNuevo ? "Nuevo expediente" : `Expediente ${datos.caratula}`} onCerrar={cerrar} Th={Th} estiloCuerpo={{ display: "flex", flexDirection: "column", gap: 16 }}
         encabezado={<>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap", paddingRight: 44 }}>
-            <div style={{ minWidth: 0, flex: "1 1 280px" }}>
-              <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.3, overflowWrap: "anywhere" }}>{esNuevo ? "Nuevo expediente" : datos.caratula || "Sin carátula"}</div>
-              {!esNuevo && <div style={{ fontSize: 13, color: Th.sub, marginTop: 4 }}>{subtitulo || "Completá los datos del expediente"}</div>}
+          {/* Una sola línea: carátula corta y, en gris, el objeto y el juzgado. Una sola acción a la vista; el resto en ⋯.
+              "Guardado" solo aparece mientras guarda o si falló. */}
+          <div className="ficha-cabeza">
+            <div className="ficha-quien" title={esNuevo ? undefined : datos.caratula || undefined}>
+              <span className="display ficha-nombre">{esNuevo ? "Nuevo expediente" : corta.partes}</span>
+              {!esNuevo && <span className="fila-gris">{[corta.objeto, subtitulo].filter(Boolean).join(" · ") || "Completá los datos del expediente"}</span>}
             </div>
             {!esNuevo && (
-              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                {linkPortal(datos) && (
-                  <a href={linkPortal(datos)} target="_blank" rel="noopener noreferrer" className="lift"
-                    title={datos.url_portal ? "Abre el expediente en el portal" : "Abre la consulta del portal: cargá el link directo en Datos para ir derecho al expediente"}
-                    style={{ display: "inline-flex", alignItems: "center", padding: "6px 14px", borderRadius: "var(--r-pill)", border: "1px solid var(--border2)", background: "var(--card)", color: "var(--text)", fontSize: 12, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>
-                    Abrir en {nombrePortal(datos)}
-                  </a>
+              <div className="ficha-acciones">
+                {estadoGuardado !== "guardado" && (
+                  <span role="status" style={{ fontSize: 12, fontWeight: 600, color: COLOR_GUARDADO[estadoGuardado] }}>
+                    {estadoGuardado === "error"
+                      ? <button type="button" onClick={guardar} style={{ background: "none", border: "none", color: "inherit", font: "inherit", cursor: "pointer", padding: 0, textDecoration: "underline" }}>{TEXTO_GUARDADO.error}</button>
+                      : TEXTO_GUARDADO[estadoGuardado]}
+                  </span>
                 )}
-                <Boton tamaño="sm" variante="primario" icono="escrito" onClick={() => abrirEscritos({ expediente: { ...expediente, ...datos }, dirHandle: dirHandleRef.current })}>Generar escrito</Boton>
-                <span role="status" style={{ fontSize: 12, fontWeight: 600, color: COLOR_GUARDADO[estadoGuardado] }}>
-                  {estadoGuardado === "error"
-                    ? <button type="button" onClick={guardar} style={{ background: "none", border: "none", color: "inherit", font: "inherit", cursor: "pointer", padding: 0, textDecoration: "underline" }}>{TEXTO_GUARDADO.error}</button>
-                    : TEXTO_GUARDADO[estadoGuardado]}
-                </span>
                 <select value={datos.estado} onChange={e => cambiar("estado", e.target.value)} aria-label="Estado del expediente"
                   style={{ ...campo, width: "auto", padding: "5px 8px", fontWeight: 600, color: est.color }}>
                   {ESTADOS_EXPEDIENTE.map(e => <option key={e.k} value={e.k}>{e.l}</option>)}
                 </select>
+                <Boton tamaño="sm" variante="primario" icono="escrito" onClick={() => abrirEscritos({ expediente: { ...expediente, ...datos }, dirHandle: dirHandleRef.current })}>Generar escrito</Boton>
+                {linkPortal(datos) && (
+                  <Boton tamaño="sm" variante="fantasma" icono="mas" aria-label="Más acciones" aria-haspopup="menu" title="Más acciones" style={{ padding: "6px 8px" }}
+                    onClick={e => abrirMenu(e, [
+                      { label: `Abrir en ${nombrePortal(datos)}`, onClick: () => window.open(linkPortal(datos), "_blank", "noopener") },
+                    ])} />
+                )}
               </div>
             )}
           </div>
 
           {!esNuevo && (
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14, padding: "10px 12px", background: Th.card2, borderRadius: "var(--r-sm)", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14, padding: "8px 12px", background: Th.card2, borderRadius: "var(--r-md)", flexWrap: "wrap" }}>
               <button type="button" role="switch" aria-checked={!!datos.visible_cliente} aria-label="Visible para el cliente" onClick={alternarVisible}
                 style={{ width: 38, height: 22, borderRadius: "var(--r-xl)", border: "none", padding: 0, cursor: "pointer", position: "relative", flex: "none", background: datos.visible_cliente ? "var(--ok)" : "var(--border2)" }}>
                 <span style={{ position: "absolute", top: 3, left: datos.visible_cliente ? 19 : 3, width: 16, height: 16, borderRadius: "50%", background: "var(--card)", transition: "left .15s" }} />
@@ -195,12 +201,12 @@ export default function FichaExpediente({ expediente, plazos, cal, onGuardado, o
             </div>
           )}
 
-          <div role="tablist" aria-label="Secciones del expediente" style={{ display: "flex", gap: 20, marginTop: 14, overflowX: "auto" }}>
+          <div role="tablist" aria-label="Secciones del expediente" className="pestanas-pastilla">
             {PESTANAS.map(t => {
               const activa = pestana === t.k;
               return (
                 <button key={t.k} type="button" role="tab" id={`tab-exp-${t.k}`} aria-selected={activa} aria-controls={`panel-exp-${t.k}`} onClick={() => setPestana(t.k)}
-                  style={{ flex: "none", background: "none", border: "none", borderBottom: `2px solid ${activa ? "var(--accent)" : "transparent"}`, padding: "8px 0 10px", cursor: "pointer", font: "inherit", fontSize: 14, fontWeight: activa ? 600 : 500, color: activa ? Th.text : Th.sub, whiteSpace: "nowrap" }}>
+                  className="pestana-pastilla">
                   {t.l}{t.n ? <span className="num" style={{ marginLeft: 6, fontSize: 12, color: Th.muted }}>{t.n}</span> : null}
                 </button>
               );
