@@ -337,8 +337,10 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
 
           {/* Encabezado fijo: identidad, acciones, etapas y pestañas */}
           <div className="modal-sticky" style={{ position: "sticky", top: 0, background: Th.card, borderBottom: `1px solid ${Th.border}`, padding: "16px 20px 12px", zIndex: 50 }}>
-            <button type="button" onClick={cerrar} aria-label="Cerrar" style={{ position: "absolute", top: 14, right: 16, background: Th.card2, border: `1px solid ${Th.border}`, borderRadius: "var(--r-sm)", color: Th.sub, width: 32, height: 32, display: "grid", placeItems: "center", cursor: "pointer" }}>
-              <Icono nombre="cerrar" size={16} />
+            {/* En la compu, una cruz arriba a la derecha; en el celular, "‹ Volver" arriba a la izquierda (CSS: .ficha-cerrar) */}
+            <button type="button" className="ficha-cerrar" onClick={cerrar} aria-label="Cerrar">
+              <span className="hide-mobile" style={{ display: "flex" }}><Icono nombre="cerrar" size={16} /></span>
+              <span className="solo-movil ficha-volver"><span style={{ display: "flex", transform: "rotate(90deg)" }}><Icono nombre="chevron" size={18} /></span>Volver</span>
             </button>
             {/* Una sola línea: quién y, en gris, compañía · patente · PAS. Una sola acción a la vista (Generar escrito); el resto en ⋯.
                 "Guardado" solo aparece mientras guarda o si falló. */}
@@ -404,7 +406,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
               )}
             </div>
 
-            <div role="tablist" aria-label="Secciones del caso" className="pestanas-pastilla">
+            <div role="tablist" aria-label="Secciones del caso" className="pestanas-pastilla hide-mobile">
               {PESTANAS.map(t => {
                 const activa = pestana === t.k;
                 return (
@@ -464,6 +466,14 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
                   valorActual: k => formData[k], onRestaurar: handleFormChange } : null}
                 cliente={novedades && caso.id ? { aviso: texto => avisoNovedad({ caso: { ...caso, ...formData }, texto }) } : null} />
             </div>
+          </div>
+          {/* Celular: las pestañas abajo, a mano del pulgar; arriba queda el trabajo del día (Qué sigue, Lo que hiciste) */}
+          <div role="tablist" aria-label="Secciones del caso" className="pestanas-pastilla pestanas-pie solo-movil">
+            {PESTANAS.map(t => (
+              <button key={t.k} type="button" role="tab" aria-selected={pestana === t.k} onClick={() => { setPestana(t.k); dialogoRef.current?.scrollTo?.({ top: 0 }); }} className="pestana-pastilla">
+                {t.k === "montos" ? "Montos" : t.k === "documentos" ? (recepcion.length ? `Docs · ${recepcion.length}` : "Docs") : t.l}
+              </button>
+            ))}
           </div>
         </div>
       </div>

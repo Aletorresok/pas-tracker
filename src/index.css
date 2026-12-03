@@ -720,3 +720,55 @@ h1 { font-weight: 560; }
 .pestana-pastilla { flex: none; padding: 7px 14px; border: 1px solid transparent; border-radius: var(--r-pill); background: none; color: var(--sub); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .pestana-pastilla:hover:not([aria-selected="true"]) { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); filter: none; }
 .pestana-pastilla[aria-selected="true"] { color: var(--text); font-weight: 600; background: var(--brillo) padding-box, var(--metal-elev) padding-box, var(--metal-elev-borde) border-box; box-shadow: var(--sh-1); }
+
+/* ── CELULAR (2026-12) · deslizar filas, "+ Anotar", ficha con las pestañas abajo, nombres enteros ── */
+/* Deslizar una fila (Hoy): detrás aparece la acción; pasado el umbral, se marca */
+.fila-desliz { position: relative; border-radius: var(--r-md); }
+.fila-desliz-fondo { position: absolute; inset: 0; border-radius: var(--r-md); display: flex; align-items: center; padding: 0 20px; font-weight: 700; font-size: 14px; color: var(--sub); background: var(--card2); opacity: 0; }
+.fila-desliz.moviendo .fila-desliz-fondo { opacity: 1; }
+.fila-desliz-fondo.izq { justify-content: flex-end; }
+.fila-desliz-fondo.der.listo { background: color-mix(in srgb, var(--ok) 28%, var(--card)); color: var(--text); }
+.fila-desliz-fondo.izq.listo { background: color-mix(in srgb, var(--accent) 22%, var(--card)); color: var(--text); }
+.fila-desliz > .fila { position: relative; touch-action: pan-y; transition: transform .2s var(--ease), background-color .14s var(--ease), border-color .14s var(--ease), box-shadow .14s var(--ease); }
+.ayuda-tactil { display: none; }
+@media (hover: none) {
+  .con-desliz .fila-acc { display: none; } /* en el teléfono, deslizar reemplaza a los botones (WhatsApp y Reiteré hoy: mantener apretado) */
+  .ayuda-tactil { display: block; padding: 2px 6px; font-size: 12.5px; color: var(--muted); }
+}
+
+/* "+ Anotar": botón flotante (solo celular) y la hoja que sube desde abajo */
+.fab-anotar { display: none; }
+@media (max-width: 900px) {
+  .fab-anotar {
+    display: inline-flex; align-items: center; gap: 6px; position: fixed; z-index: 145; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 18px; border: 1px solid transparent; border-radius: var(--r-pill); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    color: var(--rail-activo-txt); background: var(--metal-activo) padding-box, var(--metal-borde) border-box; box-shadow: inset 0 1px 0 #FFFFFF1F, var(--sh-3);
+  }
+  html[data-ficha] .fab-anotar { display: none; }
+}
+.hoja-fondo { position: fixed; inset: 0; z-index: 420; background: color-mix(in srgb, #000 45%, transparent); }
+.hoja {
+  position: fixed; z-index: 421; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow: auto;
+  display: flex; flex-direction: column; gap: 12px; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg); border-top: 1px solid var(--border2); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--sh-3); animation: hojaSube .2s var(--ease);
+}
+@keyframes hojaSube { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 901px) { .hoja { left: 50%; right: auto; bottom: 24px; width: 480px; margin-left: -240px; border-radius: var(--r-xl); border: 1px solid var(--border2); } }
+.hoja-opcion { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 10px 12px; text-align: left; font: inherit; color: var(--text); cursor: pointer; border: 1px solid transparent; border-radius: var(--r-md); background: var(--sup) padding-box, var(--sup-borde) border-box; }
+.hoja-elegido { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid transparent; border-radius: var(--r-md); background: var(--metal-elev) padding-box, var(--metal-elev-borde) border-box; }
+
+/* Ficha: la cruz arriba a la derecha (compu); en el celular, "‹ Volver" arriba a la izquierda y las pestañas abajo */
+.ficha-cerrar { position: absolute; top: 14px; right: 16px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card2); color: var(--sub); cursor: pointer; }
+.ficha-volver { display: inline-flex; align-items: center; gap: 2px; }
+.pestanas-pie { position: sticky; bottom: 0; z-index: 40; margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); justify-content: space-between; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border); }
+@media (max-width: 900px) {
+  .ficha-lateral .modal-sticky { position: static !important; }
+  .ficha-cerrar { position: static; width: auto; height: auto; margin: -4px 0 10px -6px; padding: 6px 10px 6px 4px; border: none; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; }
+  .ficha-cabeza { padding-right: 0; }
+  .pestanas-pie .pestana-pastilla { flex: 1 1 0; padding: 8px 6px; font-size: 13.5px; text-align: center; }
+}
+
+/* Nombres enteros en el celular: el nombre puede ocupar dos renglones antes que cortarse */
+@media (max-width: 640px) {
+  .fila-l1 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+}

@@ -91,6 +91,10 @@ export default function TarjetaCaso({ grupo, cuando, tipos, menu, onAbrir, onHec
   return (
     <FilaAsunto quien={quien} contexto={sub} sigue={sigue} motivo={motivo} monto={monto} cuando={cuandoFila}
       onAbrir={() => !modo && onAbrir(grupo)} seleccionada={!!modo} {...(menu ? propsMenu(menu) : {})} onKeyDown={alTeclear}
+      deslizar={conAcciones && !modo ? {
+        derecha: { label: "✓ Hecho", onAccion: abrirHecho },
+        izquierda: tieneAccion ? { label: "Posponer", onAccion: () => setModo("posponer") } : undefined,
+      } : undefined}
       inicio={
         <span {...aislar}>
           {conAcciones
