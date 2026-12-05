@@ -37,6 +37,7 @@ const TabBiblioteca = lazy(() => import('./components/TabBiblioteca.jsx'))
 const CompaniaHost = lazy(() => import('./components/companias/FichaCompania.jsx').then(m => ({ default: m.CompaniaHost })))
 const EscritosHost = lazy(() => import('./components/escritos/ModalEscritos.jsx').then(m => ({ default: m.EscritosHost })))
 import BuscadorGlobal from './components/BuscadorGlobal.jsx'
+import AnotarRapido from './components/AnotarRapido.jsx'
 import EncabezadoNumeros from './components/EncabezadoNumeros.jsx'
 import CasoOverlay from './components/caso/CasoOverlay.jsx'
 import { aplanarCasos } from './utils/metricas.js'
@@ -405,6 +406,9 @@ function AppPrincipal() {
         onAbrirCaso={c => setCasoBuscado({ caso: c, pasId: c._pasId })}
         onAbrirCliente={p => { setMainTab("clientes"); setClienteFoco({ id: p.id, nombre: p.nombre, t: Date.now() }); }}
         onContactar={(p, remoto) => { if (remoto) agregarPas(p); setModalPas(p); }} />
+
+      {/* "+ Anotar" flotante (solo en el celular): cargar lo que hiciste sin abrir el caso */}
+      {!appLoading && !loading && <AnotarRapido allCasos={allCasos} onCasoLocal={handleCasoLocal} />}
 
       {casoBuscado && (
         <CasoOverlay ficha={casoBuscado} setFicha={setCasoBuscado} casos={casos} todosLosPas={todosLosPas}

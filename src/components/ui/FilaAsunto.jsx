@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { fmtMoney, nombrePropio } from "../../utils/formatters.js";
 
 // Fila común de Hoy, Casos PAS y Expedientes: lo mismo en el mismo lugar en las tres pantallas.
@@ -6,7 +7,48 @@ import { fmtMoney, nombrePropio } from "../../utils/formatters.js";
 //   a la derecha: cuánto (si hay) y cuándo (un solo número de días; en rojo solo si está atrasado)
 // Los botones (acciones) aparecen solo en la fila elegida: con el mouse encima, con el teclado o marcada. En pantallas táctiles, siempre.
 // inicio: lo que va antes (el tilde de Hecho, en Hoy). children: lo que se abre debajo (formularios de Hecho / Posponer).
-export default function FilaAsunto({
+// deslizar (pantallas táctiles): { derecha: { label, onAccion }, izquierda: { label, onAccion } }. Deslizar la fila con el dedo
+// más de UMBRAL px dispara la acción, como en el mail del celular; con eso los botones de la fila se esconden en el teléfono.
+export default function FilaAsunto({ deslizar, ...props }) {
+  if (!deslizar) return <Fila {...props} />;
+  return <FilaDeslizable deslizar={deslizar} {...props} />;
+}
+
+const UMBRAL = 80;
+function FilaDeslizable({ deslizar, className = "", ...props }) {
+  const [dx, setDx] = useState(0);
+  const g = useRef(null); // gesto en curso: { x, y, id, horizontal }
+  const movio = useRef(false);
+  const lado = dx > 0 ? deslizar.derecha : dx < 0 ? deslizar.izquierda : null;
+  const fin = () => {
+    const accion = Math.abs(dx) >= UMBRAL ? lado : null;
+    g.current = null; setDx(0);
+    if (accion) accion.onAccion();
+  };
+  return (
+    <div className={`fila-desliz${dx ? " moviendo" : ""}`}>
+      <div className={`fila-desliz-fondo ${dx > 0 ? "der" : "izq"}${Math.abs(dx) >= UMBRAL ? " listo" : ""}`} aria-hidden="true">
+        {lado && <span>{lado.label}</span>}
+      </div>
+      <Fila {...props} className={`con-desliz${className ? ` ${className}` : ""}`}
+        style={dx ? { transform: `translateX(${dx}px)`, transition: "none" } : undefined}
+        onPointerDown={e => { if (e.pointerType !== "touch") return; movio.current = false; g.current = { x: e.clientX, y: e.clientY, id: e.pointerId, horizontal: null }; }}
+        onPointerMove={e => {
+          const a = g.current; if (!a || a.id !== e.pointerId) return;
+          const mx = e.clientX - a.x, my = e.clientY - a.y;
+          if (a.horizontal === null && (Math.abs(mx) > 10 || Math.abs(my) > 10)) a.horizontal = Math.abs(mx) > Math.abs(my);
+          if (!a.horizontal) return;
+          movio.current = true;
+          const v = mx > 0 ? (deslizar.derecha ? mx : 0) : (deslizar.izquierda ? mx : 0);
+          setDx(Math.max(-140, Math.min(140, v)));
+        }}
+        onPointerUp={fin} onPointerCancel={() => { g.current = null; setDx(0); }}
+        onClickCapture={e => { if (movio.current) { e.stopPropagation(); e.preventDefault(); movio.current = false; } }} />
+    </div>
+  );
+}
+
+function Fila({
   quien, contexto, sigue, sinSigue = "Sin próxima acción", motivo, aviso, cuando, monto, montoVacio,
   inicio, acciones, children, seleccionada, onAbrir, className = "", ...resto
 }) {

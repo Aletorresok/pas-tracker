@@ -146,6 +146,12 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-03 — Celular: deslizar, "+ Anotar" y ficha a pantalla completa (rama `celular`)
+*   Cambio 4 de la propuesta. **Deslizar una fila** en Hoy (`FilaAsunto` con la prop `deslizar`, solo con el dedo): → Hecho, ← Posponer, pasando 80 px. En pantallas táctiles los botones de la fila se esconden (`.con-desliz .fila-acc`) y aparece una ayuda arriba de la lista. "Reiteré hoy" pasó también al menú ⋯ del grupo cuando el caso está quieto.
+*   **"+ Anotar"** (`AnotarRapido.jsx`, botón flotante solo en el celular, se oculta con la ficha abierta): escribís qué hiciste, buscás el caso o expediente y queda en la bitácora con `registrarAccion` (en un caso, visible para el PAS salvo que se destilde) y como último movimiento del caso.
+*   **Ficha en el celular**: "‹ Volver" arriba en lugar de la X (`.ficha-cerrar`) y las pestañas abajo, fijas (`.pestanas-pie`, con nombres cortos: Montos, Docs).
+*   **Nombres completos** en las filas del celular: el renglón 1 puede ocupar dos líneas.
+
 ### 2026-12-03 — Ficha del caso y del expediente en el estilo pizarra (rama `ficha-pizarra`)
 *   Cambio 3 de la propuesta. **Encabezado en una línea** (`.ficha-cabeza`): nombre (o carátula corta, con la completa en el `title`) y, en gris, compañía · patente · PAS (o objeto · juzgado · expte.). "Derivado" queda debajo, chico.
 *   **Una sola acción a la vista: Generar escrito.** El resto va en ⋯: en el caso, Exportar PDF, Ampliar/Achicar, Mediación o juicio, Desistir/Reactivar y Eliminar; en el expediente, Abrir en el portal. El estado del expediente sigue a la vista (selector).

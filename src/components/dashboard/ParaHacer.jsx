@@ -76,7 +76,7 @@ export default function ParaHacer({ tareas, cal, filtro, onAbrir, onHecho, onPos
     return (
       <TarjetaCaso key={g.id} grupo={g} tipos={TIPO} onAbrir={abrir}
         cuando={plazo ? cuandoCorto(describirPendiente(plazo.plazo, cal, plazo.jurisdiccion)) : undefined}
-        menu={() => g.caso ? itemsCaso(g.caso, { abrir: () => abrir(g) })
+        menu={() => g.caso ? itemsCaso(g.caso, { abrir: () => abrir(g), extra: g.tareas.some(t => t.tipo === "quieto") && onReiterar ? [{ label: "Reiteré hoy", onClick: () => onReiterar(g.caso) }] : [] })
           : g.expediente ? itemsExpediente(g.expediente, { abrir: () => abrir(g) }) : [{ label: "Abrir", onClick: () => abrir(g) }]}
         onHecho={onHecho} onPosponer={onPosponer} onReiterar={onReiterar} />
     );
@@ -127,6 +127,7 @@ export default function ParaHacer({ tareas, cal, filtro, onAbrir, onHecho, onPos
           {verProximos && <div className="lista-scroll" style={{ maxHeight: ALTO_LISTA, overflowY: "auto", gap: 8 }}>{proximos.map(fila)}</div>}
         </div>
       )}
+      {grupos.length > 0 && <div className="ayuda-tactil" aria-hidden="true">Deslizá una fila: → Hecho · ← Posponer · mantené apretado para más</div>}
       {grupos.length > 0 && (
         <div className="atajos-ayuda" aria-hidden="true">
           <kbd>J</kbd> <kbd>K</kbd> moverse · <kbd>Enter</kbd> abrir · <kbd>H</kbd> hecho · <kbd>P</kbd> posponer · <kbd>R</kbd> reiteré hoy · <kbd>W</kbd> WhatsApp
