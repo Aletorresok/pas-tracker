@@ -29,9 +29,21 @@ export default function CasoOverlay({ ficha, setFicha, caso = ficha?.caso, pasId
 
   const eliminar = async () => { if (await onEliminarCaso(caso, pasId)) onClose(); };
 
+  // ficha.lista ([{ id, pasId, nombre }], en el orden de la pantalla de atrás): anterior / siguiente sin volver a la lista.
+  // El caso se toma de `casos` (lo último guardado), no de la foto que se sacó al abrir.
+  const lista = setFicha && ficha?.lista;
+  const pos = lista ? lista.findIndex(x => x.id === caso.id) : -1;
+  const nav = pos >= 0 && lista.length > 1 ? { pos: pos + 1, total: lista.length, anterior: lista[pos - 1] || null, siguiente: lista[pos + 1] || null } : null;
+  const irA = (destino, sentido, pestana) => {
+    const fresco = (casos?.[String(destino.pasId)] || []).find(c => c.id === destino.id);
+    if (!fresco) return;
+    setFicha(f => ({ ...f, caso: { ...fresco, _pasId: String(destino.pasId) }, pasId: String(destino.pasId), pestana, entrada: sentido }));
+  };
+
   return (
     <>
       <CasoDetalle key={caso.id || "nuevo"}
+        nav={nav} onIrA={irA} entrada={ficha?.entrada}
         pestanaInicial={pestanaInicial} caso={caso} pasId={pasId} pasNombre={pasNombre} pasTelefono={(pas?.telefonos || [])[0] || ""} darkMode={darkMode}
         companias={companias} onAgregarCompania={agregarCompania}
         onUpdate={updated => {

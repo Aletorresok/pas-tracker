@@ -35,6 +35,7 @@ import { pendientesRecepcion, escucharRecepcion } from "./utils/subidasCliente.j
 import ResumenCaso from "./components/caso/ResumenCaso.jsx";
 import Boton from "./components/ui/Boton.jsx";
 import Icono from "./components/ui/Icono.jsx";
+import { FlechasCasos, useNavegarCasos, PistaDeslizar } from "./components/caso/NavegarCasos.jsx";
 import { ESTADOS_CASO } from "./constants.js";
 import { COLUMNAS_SQL44, COLUMNAS_PREVIAS } from "./utils/datosSiniestro.js";
 
@@ -76,7 +77,7 @@ const generateUUID = () => {
   });
 };
 
-export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTelefono = "", pestanaInicial, darkMode, onUpdate, onClose, onEliminar, companias, onAgregarCompania }) {
+export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTelefono = "", pestanaInicial, darkMode, onUpdate, onClose, onEliminar, companias, onAgregarCompania, nav, onIrA, entrada }) {
   const Th = THEME(darkMode);
 
   const [caso, setCaso] = useState(casoProp);
@@ -285,6 +286,9 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
   };
   const cerrar = async () => { await guardarPendiente(); onClose(); };
   const eliminar = async () => { await guardarPendiente(); onEliminar(); };
+  // Anterior / siguiente de la lista (NavegarCasos): guarda primero y el otro caso abre en la misma pestaña
+  const irA = async (destino, sentido) => { await guardarPendiente(); onIrA?.(destino, sentido, pestana); };
+  const { dx, props: propsDeslizar } = useNavegarCasos(nav, irA);
 
   // Escape cierra la ficha. Si estás escribiendo, el primer Escape solo sale del campo;
   // si hay un menú o una ventana abierta encima, Escape es de ella.
@@ -332,7 +336,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
 
   return (
     <>
-      <div ref={dialogoRef} className="ficha-lateral" role="dialog" aria-label={`Caso de ${formData.asegurado || "asegurado"}`}>
+      <div ref={dialogoRef} className="ficha-lateral" data-entrada={entrada || undefined} role="dialog" aria-label={`Caso de ${formData.asegurado || "asegurado"}`}>
         <div style={{ background: Th.bg, minHeight: "100%" }}>
 
           {/* Encabezado fijo: identidad, acciones, etapas y pestañas */}
@@ -350,6 +354,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
                 <span className="fila-gris">{[formData.compania_aseguradora, formData.patente, pasNombre && `PAS ${pasNombre}`].filter(Boolean).join(" · ")}</span>
               </div>
               <div className="ficha-acciones">
+                <FlechasCasos nav={nav} onIr={irA} />
                 {estadoGuardado !== "guardado" && (
                   <span role="status" style={{ fontSize: 12, fontWeight: 600, color: COLOR_GUARDADO[estadoGuardado] }}>
                     {estadoGuardado === "error"
@@ -419,7 +424,9 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
             </div>
           </div>
 
-          <div style={{ padding: 20 }}>
+          <PistaDeslizar dx={dx} nav={nav} />
+          <div className="ficha-cuerpo" {...propsDeslizar}
+            style={{ padding: 20, ...propsDeslizar.style, ...(dx ? { transform: `translateX(${dx}px)`, transition: "none" } : null) }}>
             {/* Todas las pestañas quedan montadas (ocultas) para no perder la carpeta local vinculada */}
             <div {...panel("resumen")}>
               <ResumenCaso recepcionNuevos={recepcion.length} casoId={caso.id} nroSiniestro={caso.nro_siniestro} pasNombre={pasNombre} pasTelefono={pasTelefono} tercero_contacto={caso.tercero_contacto} formData={formData} onChange={handleFormChange} acciones={acciones} onCrearAccion={handleCrearAccion} onEditarAccion={a => { setPestana("bitacora"); setEditarAccionId(a.id); }} irA={setPestana} Th={Th} />
