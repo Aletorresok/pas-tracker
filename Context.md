@@ -42,6 +42,7 @@
 **Ficha del caso**
 *   `CasoUnificado.jsx` — encabezado fijo, línea de etapas (`caso/EtapasCaso.jsx`), pestañas Resumen / Datos / Montos / Documentos / Bitácora, autoguardado (upsert de un caso), Eliminar (si se abre desde Casos PAS o el buscador), PDF, "Generar escrito". **Ojo:** `.modal-panel` tiene `transform`, así que lo que use `position: fixed` adentro (flotantes, modales) va con `createPortal` a `document.body`.
 *   `caso/CasoOverlay.jsx` — abre la ficha encima de cualquier pantalla (marca revisados los casos del portal). Con `onEliminarCaso` muestra "Eliminar" (guarda lo pendiente antes).
+*   `caso/NavegarCasos.jsx` — caso anterior / siguiente sin volver a la lista: flechas "‹ 2 de 5 ›" en el encabezado, Alt + ← / → y, con el dedo, deslizar el cuerpo de la ficha (← siguiente, → anterior). Funciona si quien abre la ficha pasa `lista` (`[{ id, pasId, nombre }]`) en el objeto `ficha`; hoy lo hacen Casos PAS (orden y filtros de la pantalla) y Hoy → Para hacer (lo que se ve, sin grupos plegados ni expedientes).
 *   Resumen: `caso/ResumenCaso.jsx` (próxima acción `CasoProximaAccion.jsx`, mensaje al cliente + "Copiar link del cliente" + `AvisarWhatsApp.jsx`, últimos movimientos, `AgendaCaso.jsx`, números).
 *   Datos: `SeccionInfo.jsx` (asegurado, patente, compañía `CompaniaSelector.jsx`, DNI, teléfono) · `SeccionFechas.jsx`. Montos (según la etapa: en reclamo, montos + `HistorialOfertas.jsx` arriba y "Pagos, factura y resultado" plegado; con acuerdo, al revés): `SeccionPagos` · `SeccionMontos.jsx` · `SeccionHonorarios.jsx` · `ResultadoCaso.jsx`. Las ofertas se cargan solo en "Ofertas de la compañía" (no hay campo "Último ofrecimiento").
 *   Documentos: `RecepcionCliente.jsx` (guardar lo que mandó el cliente en la carpeta) · `CasoDocumentos.jsx` + `CarpetaLocal.jsx` + `carpeta/ArchivoLocalRow.jsx` (carpeta local con File System Access; vista previa al pasar el mouse `carpeta/ArchivoPreviewFlotante.jsx`; click derecho: Ver / Renombrar / Categorizar como) + `carpeta/GestorPDF.jsx` (botón "Gestor de PDF", aparece con la carpeta vinculada; "Guardar en la carpeta del caso" en un click, o "Guardar como…" con el explorador abierto en esa carpeta).
@@ -145,6 +146,12 @@
 - [ ] Faltan claves primarias/índices documentados en `schema.sql` (el export no los incluyó).
 
 ## 📝 Registro de Cambios
+
+### 2026-12-05 — Ficha: pasar al caso anterior / siguiente (rama `deslizar-fichas`, sale de `celular`)
+*   **Flechas "‹ 2 de 5 ›"** en el encabezado de la ficha del caso, **Alt + ← / →** en la compu (fuera de los campos; frena el "atrás" del navegador) y **deslizar** en el celular (más de 80 px, con una pista al costado que dice a qué caso pasa). Lógica en `caso/NavegarCasos.jsx`; `CasoOverlay` arma anterior / siguiente desde `ficha.lista` y toma el caso fresco de `casos`.
+*   El orden es el de la lista desde la que se abrió, **tomado al abrir** (si un caso cambia de etapa o sale de Para hacer, el recorrido no se corre). Antes de pasar, guarda lo pendiente; el otro caso abre en la **misma pestaña** y entra desde el lado hacia el que se deslizó. En Casos PAS la fila marcada acompaña y queda a la vista.
+*   El deslizar no arranca en campos, en lo que se corre de costado, en las pestañas de abajo ni a menos de 24 px de los bordes (el "atrás" de Android).
+*   Probado en Chromium con Supabase simulado (sin base real): flechas, Alt + flechas, deslizar (largo, corto, desde el borde, desde un campo, en la punta de la lista), misma pestaña, guardado antes de pasar (una sola escritura con el dato nuevo) y fila marcada en Casos PAS, a 800 y 1440 px. **No probado en un celular de verdad** (el gesto se simuló con eventos de toque).
 
 ### 2026-12-03 — Celular: deslizar, "+ Anotar" y ficha a pantalla completa (rama `celular`)
 *   Cambio 4 de la propuesta. **Deslizar una fila** en Hoy (`FilaAsunto` con la prop `deslizar`, solo con el dedo): → Hecho, ← Posponer, pasando 80 px. En pantallas táctiles los botones de la fila se esconden (`.con-desliz .fila-acc`) y aparece una ayuda arriba de la lista. "Reiteré hoy" pasó también al menú ⋯ del grupo cuando el caso está quieto.

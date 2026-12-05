@@ -77,9 +77,10 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
   const fechaHoy = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
   const hoy = fechaHoy.charAt(0).toUpperCase() + fechaHoy.slice(1);
 
-  const abrirTarea = (t) => {
+  // lista: los casos de Para hacer en el orden en que se ven, para pasar al anterior / siguiente desde la ficha
+  const abrirTarea = (t, lista) => {
     if (t.expediente) onAbrirExpediente?.(t.expediente.id);
-    else if (t.caso) setAbierto({ caso: t.caso, pasId: t.caso._pasId });
+    else if (t.caso) setAbierto({ caso: t.caso, pasId: t.caso._pasId, ...(lista ? { lista } : {}) });
   };
 
   // Acciones rápidas de Para hacer: guardan, actualizan el caso en pantalla y devuelven true si salió bien
