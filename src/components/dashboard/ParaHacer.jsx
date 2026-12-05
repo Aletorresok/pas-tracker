@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fechaLocalISO, sumarDias } from "../../utils/formatters.js";
+import { fechaLocalISO, sumarDias, nombrePropio } from "../../utils/formatters.js";
 import { itemsCaso, itemsExpediente } from "../../utils/menus.js";
 import { describirPendiente } from "../expediente/ChipPendiente.jsx";
 import { cuandoCorto } from "../ui/FilaAsunto.jsx";
@@ -70,7 +70,13 @@ export default function ParaHacer({ tareas, cal, filtro, onAbrir, onHecho, onPos
   const atrasadasVisibles = verAtrasados ? atrasadas : atrasadas.slice(0, ATRASADOS_A_LA_VISTA);
   const atrasadasOcultas = atrasadas.length - ATRASADOS_A_LA_VISTA;
 
-  const abrir = g => onAbrir(g.tareas[0]);
+  // La ficha se lleva los casos en el orden en que se ven acá (sin los grupos plegados ni los expedientes),
+  // para pasar al anterior / siguiente sin volver a Hoy
+  const casosVisibles = () => [
+    ...bandas.flatMap(([titulo, filas]) => (plegados.has(titulo) ? [] : filas)),
+    ...(verProximos && !filtro ? proximos : []),
+  ].filter(x => x.caso).map(x => ({ id: x.caso.id, pasId: x.caso._pasId, nombre: nombrePropio(x.caso.asegurado) || "Sin nombre" }));
+  const abrir = g => onAbrir(g.tareas[0], g.caso ? casosVisibles() : undefined);
   const fila = g => {
     const plazo = g.tareas.find(t => t.plazo && t.vence);
     return (

@@ -134,7 +134,9 @@ export default function TabCasos({ pas, casos, onEliminarCaso, onRestaurarCaso, 
   const moverDesdeTabla = (c, estado) => { if (abiertoId === c.id) setAbiertoId(null); mover(c, estado); };
 
   // Mismas acciones que en el resto de la app (utils/menus.js)
-  const accionesCaso = { abrir: c => setFicha({ caso: c, pasId: c._pasId }), eliminar: handleDelete };
+  // La ficha se lleva el orden de la lista (con los filtros puestos) para pasar al anterior / siguiente sin volver acá
+  const listaFicha = () => filtrados.map(c => ({ id: c.id, pasId: c._pasId, nombre: nombrePropio(c.asegurado) || "Sin nombre" }));
+  const accionesCaso = { abrir: c => { setAbiertoId(c.id); setFicha({ caso: c, pasId: c._pasId, lista: listaFicha() }); }, eliminar: handleDelete };
   const menuCaso = c => propsMenu(() => itemsCaso(c, {
     ...accionesCaso,
     mover: { estados: ESTADOS_CASO, onMover: moverDesdeTabla },
@@ -147,8 +149,15 @@ export default function TabCasos({ pas, casos, onEliminarCaso, onRestaurarCaso, 
     if (!c) return;
     setAbiertoId(id);
     const pestana = faltan ? (datosFaltantes(c).some(f => f !== "monto reclamado") ? "datos" : "montos") : undefined;
-    setFicha({ caso: c, pasId: c._pasId, ...(pestana ? { pestana } : {}) });
+    setFicha({ caso: c, pasId: c._pasId, lista: listaFicha(), ...(pestana ? { pestana } : {}) });
   };
+  // Al pasar de caso desde la ficha, la fila marcada lo acompaña y queda a la vista
+  const idFicha = ficha?.caso?.id;
+  useEffect(() => {
+    if (!idFicha) return;
+    setAbiertoId(idFicha);
+    requestAnimationFrame(() => document.querySelector('.lista-plana .fila[aria-current="true"]')?.scrollIntoView({ block: "nearest" }));
+  }, [idFicha]);
 
   // Un chip que daría 0 resultados se atenúa (salvo que ya esté puesto: así se puede sacar)
   const chip = (key, label, n, activo, onClick) => (
