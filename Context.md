@@ -3,7 +3,7 @@
 > Última revisión de estructura: 2026-09-29. Regla de trabajo: **cada cambio se registra acá** (sección "Registro de Cambios").
 
 ## 🛠️ Stack
-*   **Frontend:** React 18 + React Router 6 + Vite 5. Estilos inline + tokens CSS en `src/index.css` (claro/oscuro con `data-theme`, 4 acentos con `data-accent`: Azul por defecto, Dorado, Borgoña, Grafito). Tipografía: Source Sans 3 para el texto y los subtítulos (`h2`) y Fraunces (`--display`, con serifa) solo para títulos `h1` y cifras grandes, de 22 px para arriba. Sin colores hex en componentes: `var(--…)` y `alpha()`.
+*   **Frontend:** React 18 + React Router 6 + Vite 5. Estilos inline + tokens CSS en `src/index.css` (claro/oscuro con `data-theme`, 4 acentos con `data-accent`: Nórdico por defecto (sin `data-accent`), Azul, Dorado, Borgoña). Tipografía: Source Sans 3 para el texto y los subtítulos (`h2`) y Fraunces (`--display`, con serifa) solo para títulos `h1` y cifras grandes, de 22 px para arriba. Sin colores hex en componentes: `var(--…)` y `alpha()`.
 *   **Backend:** Supabase (PostgreSQL con RLS en todas las tablas, Auth, Realtime, Storage). Credenciales por variables de entorno `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`.
 *   **Deploy:** Vercel, proyecto "pas-tracker2.0" conectado a `Aletorresok/pas-tracker` (producción `pas-tracker20.vercel.app`; preview por rama). El usuario usa la app desde Chrome (PC y celular).
 *   **Librerías:** framer-motion (animaciones), jsPDF (escritos y PDF del caso), XLSX (Excel), EmailJS (mails de derivación y de documentación del cliente; `VITE_EMAILJS_*`).
@@ -146,6 +146,14 @@
 - [ ] Faltan claves primarias/índices documentados en `schema.sql` (el export no los incluyó).
 
 ## 📝 Registro de Cambios
+
+### 2026-12-15 — Recolor "Nórdico" (rama `claude/quirky-darwin-9yh9qd`)
+*   Paleta tomada de la lámina "Nordic Winter": nieve `#EFF4F6`, glaciar `#9CB8C6`, pino `#335B5E`, noche `#0D171C`. Reemplaza a la pizarra gris azulada como tema base, en claro y en oscuro; mismos tokens, solo cambian los valores (`index.css`: base, oscuro y bloque METAL).
+*   **Claro**: fondo nieve con un halo glaciar abajo a la derecha, texto noche, **acento pino** (botón principal, foco, selección). El ícono activo, el bloque de tinta y la barra de etapa van de pino a noche.
+*   **Oscuro**: fondo noche con un halo pino arriba a la izquierda, superficies verde pizarra, **acento glaciar** con texto noche encima.
+*   Etapas: solo se acercaron a la paleta "Iniciado" (gris verdoso) y "Reclamado" (azul glaciar); el resto queda igual porque cada color significa algo. Rojo, dorado y verde de WhatsApp sin cambios.
+*   Selector de acento: "Pizarra" pasa a llamarse **"Nórdico"** (sigue siendo el que no tiene `data-accent`); Azul, Dorado y Borgoña siguen igual. `theme-color` de `index.html` y de los tres manifiestos, al color noche.
+*   Contrastes revisados (AA): gris secundario sobre el fondo 5,1:1; pino sobre blanco 7,5:1; glaciar sobre tarjeta oscura 7,8:1.
 
 ### 2026-12-05 — Ficha: pasar al caso anterior / siguiente (rama `deslizar-fichas`, sale de `celular`)
 *   **Flechas "‹ 2 de 5 ›"** en el encabezado de la ficha del caso, **Alt + ← / →** en la compu (fuera de los campos; frena el "atrás" del navegador) y **deslizar** en el celular (más de 80 px, con una pista al costado que dice a qué caso pasa). Lógica en `caso/NavegarCasos.jsx`; `CasoOverlay` arma anterior / siguiente desde `ficha.lista` y toma el caso fresco de `casos`.
