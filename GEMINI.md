@@ -1,4 +1,2 @@
-# Pas-Tracker
-- **Objetivo:** Aplicación en React para gestión y seguimiento de casos de seguros.
-- **Backend/Base de datos:** Supabase.
-- **Estado:** En desarrollo.
+# ATG Lex
+Las instrucciones del proyecto están en `CLAUDE.md` (valen para cualquier asistente). Lo pendiente, en `docs/PENDIENTES.md`.
