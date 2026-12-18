@@ -14,7 +14,7 @@ import PreguntasDemo from "./PreguntasDemo.jsx";
 import Logo from "../ui/Logo.jsx";
 import Ilustracion from "../ui/Ilustracion.jsx";
 import { plazosRespuesta, comisionPagada, comisionPorPagar } from "../../utils/metricas.js";
-import { fechaPagoEstimada, explicacionEtapaPas } from "../../utils/vistaCliente.js";
+import { fechaPagoEstimada } from "../../utils/vistaCliente.js";
 import { diaDeAccion, fechaLocalISO, fechaEnDias, primerNombre, nombrePropio } from "../../utils/formatters.js";
 import { linkWhatsApp, TELEFONO_ESTUDIO } from "../../utils/mensajes.js";
 import { PAS_DEMO, TEXTO_ACCESO, casosDemo, eventosDemo, plazosDemo, filasDesdePlazos } from "./demoPortal.js";

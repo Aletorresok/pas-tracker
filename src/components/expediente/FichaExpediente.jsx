@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { supabase } from "../../supabase.js";
 import { THEME } from "../../utils/theme.js";
 import { fmtDate, diaDeAccion } from "../../utils/formatters.js";
 import {

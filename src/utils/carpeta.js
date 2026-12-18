@@ -77,6 +77,7 @@ export async function renombrarArchivoLocal(dirHandle, archivo, nuevoNombre) {
 // Nombre válido en Windows, macOS y Linux: sin caracteres prohibidos, sin espacios ni puntos al final y de largo razonable
 export function nombreCarpetaSeguro(texto) {
   return String(texto || "")
+    // eslint-disable-next-line no-control-regex -- los caracteres de control no valen en nombres de archivo
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
     .replace(/\s+/g, " ")
     .trim()
