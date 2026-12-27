@@ -119,7 +119,7 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
       if (!link) { setError("sin_vinculo"); setLoading(false); return; }
       setPasId(link.pas_id);
       
-      const { data: pas } = await supabase.from("pas_lista").select("nombre, mail, telefonos").eq("pas_id", link.pas_id).single();
+      const { data: pas } = await supabase.rpc("mi_ficha_portal"); // solo el nombre (SQL 53)
       setPasInfo(pas);
       
       // El admin (tabla pas_admins) ve todos los casos; cada PAS, solo los suyos
@@ -143,10 +143,8 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
         const casosConAcciones = casosData.map(c => ({ ...c, movimientos: accionesPorCaso[c.id] || [] }));
         setCasos(casosConAcciones);
 
-        // Próxima mediación/audiencia de cada caso (si falta el permiso del SQL 13, simplemente no se muestra)
-        const { data: evs } = await supabase.from("pas_eventos").select("caso_id, tipo, inicio")
-          .in("caso_id", casoIds).in("tipo", ["mediacion", "audiencia"])
-          .gte("inicio", new Date(Date.now() - 2 * 3600e3).toISOString()).order("inicio");
+        // Próxima mediación/audiencia de cada caso (eventos_portal, SQL 53: tipo y fecha, sin notas ni link)
+        const { data: evs } = await supabase.rpc("eventos_portal");
         const prox = {};
         (evs || []).forEach(e => { if (!prox[e.caso_id]) prox[e.caso_id] = e; });
         setEventos(prox);
