@@ -11,7 +11,7 @@ import { diasDesde, primerNombre, nombrePropio } from "../../utils/formatters.js
 import { linkWhatsApp, linkVistaCliente, clientePuedeEntrar, TELEFONO_ESTUDIO } from "../../utils/mensajes.js";
 import { adjuntosDelCaso } from "../../utils/adjuntosPas.js";
 import SelectorArchivos from "./SelectorArchivos.jsx";
-import { TEXTO_ACCESO } from "./demoPortal.js";
+import { adjuntosDeEjemplo } from "./demoPortal.js";
 import { fechaPagoEstimada, explicacionEtapaPas } from "../../utils/vistaCliente.js";
 import { abrirComprobanteDePago } from "../../utils/comprobantes.js";
 import { nombreVisible } from "../../utils/companias.js";
@@ -57,28 +57,42 @@ const MONTOS = [
   { k: "monto_comision_pas", l: "Tu comisión", destacado: true },
 ];
 
+// Demostración: el WhatsApp que le llegaría al cliente, solo para leerlo
+export function MensajeDemo({ texto }) {
+  return (
+    <div role="status" style={{ background: "color-mix(in srgb, var(--wa) 10%, var(--card))", border: "1px solid color-mix(in srgb, var(--wa) 30%, transparent)", borderRadius: "var(--r-sm)", padding: "10px 12px" }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--sub)", marginBottom: 2 }}>Con tu acceso, se abre WhatsApp con este mensaje</div>
+      <div style={{ fontSize: 14, color: "var(--text)", lineHeight: 1.45, overflowWrap: "anywhere" }}>{texto}</div>
+    </div>
+  );
+}
+
 // Tarjeta de un caso en el portal del PAS: lo esencial arriba, el detalle al tocar
-// demo: en la demostración no se sube nada y "Consultar al estudio" pide el acceso
+// demo: en la demostración no se sube nada; los adjuntos se anotan con onAdjuntosDemo(casoId, nombres) y quedan en el navegador
+// detalleAbierto: lo abre desde afuera (recorrido de la demostración)
 // incrustada: abierta desde la lista compacta, que ya muestra el nombre, la compañía y la etapa
-export default function PortalCasoCard({ caso, pasNombre, proximoEvento, plazoCia, demo = false, incrustada = false }) {
+export default function PortalCasoCard({ caso, pasNombre, proximoEvento, plazoCia, demo = false, incrustada = false, detalleAbierto = false, onAdjuntosDemo }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (detalleAbierto) setOpen(true); }, [detalleAbierto]);
+  const [verMensaje, setVerMensaje] = useState(false); // demo: el mensaje para el cliente se muestra acá, no se manda
   const [escrito, setEscrito] = useState(false);
   const abierto = !["cobrado", "desistido"].includes(caso.estado) && !caso._demo;
   const sigue = queSigue(caso, plazoCia);
   // El cliente entra a su vista con la patente y los últimos 3 números del DNI: hacen falta los dos
   const puedeSeguirlo = abierto && clientePuedeEntrar(caso);
   const textoCliente = `Hola ${primerNombre(caso.asegurado || "")}, podés seguir cómo va tu reclamo cuando quieras en ${linkVistaCliente(caso.patente)} (entrás con la patente y los últimos 3 números de tu DNI).`;
-  // En la demo no va a ningún número (los teléfonos son inventados): abre WhatsApp para elegir a quién, y se ve el mensaje
-  const linkCliente = !puedeSeguirlo ? null : demo ? `https://wa.me/?text=${encodeURIComponent(textoCliente)}`
+  // En la demo no se abre WhatsApp (el link del mensaje llevaría a un caso que no existe): el texto se muestra en la tarjeta
+  const linkCliente = !puedeSeguirlo || demo ? null
     : (linkWhatsApp(caso.telefono_asegurado, textoCliente) || `https://wa.me/?text=${encodeURIComponent(textoCliente)}`);
   const [subiendo, setSubiendo] = useState(false);
   const [aviso, setAviso] = useState(null); // { tipo, texto }
   const [archivos, setArchivos] = useState([]);
-  const [enviados, setEnviados] = useState(null); // lo que ya mandó el PAS (null = no se puede ver: falta el SQL 29)
+  const [enviadosBase, setEnviados] = useState(null); // lo que ya mandó el PAS (null = no se puede ver: falta el SQL 29)
+  const enviados = demo ? caso.adjuntos : enviadosBase;
   // El escrito para que firme el asegurado sirve hasta que se reclama
   const conEscrito = ["doc_pendiente", "iniciado", "reclamado"].includes(caso.estado) && !caso._demo && !demo;
   // Consulta por WhatsApp con el caso ya identificado
-  const consulta = demo ? linkWhatsApp(TELEFONO_ESTUDIO, TEXTO_ACCESO) : linkWhatsApp(TELEFONO_ESTUDIO, `Hola Alexis, te consulto por el caso de ${caso.asegurado || "mi asegurado"}${[caso.patente, caso.compania_aseguradora].filter(Boolean).length ? ` (${[caso.patente, caso.compania_aseguradora].filter(Boolean).join(", ")})` : ""}: `);
+  const consulta = linkWhatsApp(TELEFONO_ESTUDIO, `Hola Alexis, te consulto por el caso de ${caso.asegurado || "mi asegurado"}${[caso.patente, caso.compania_aseguradora].filter(Boolean).length ? ` (${[caso.patente, caso.compania_aseguradora].filter(Boolean).join(", ")})` : ""}: `);
 
   const cargarEnviados = () => adjuntosDelCaso(caso.pas_id, caso.id).then(r => setEnviados(r ? r.delCaso : null));
   useEffect(() => { if (open && !caso._demo && !demo) cargarEnviados(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -92,6 +106,13 @@ export default function PortalCasoCard({ caso, pasNombre, proximoEvento, plazoCi
     if (!archivos.length) return;
     setSubiendo(true);
     setAviso(null);
+    if (demo) {
+      onAdjuntosDemo?.(caso.id, archivos.map(f => f.name));
+      setAviso({ tipo: "ok", texto: `${archivos.length === 1 ? "Archivo agregado" : `${archivos.length} archivos agregados`} al caso. Es una demostración: no se mandó nada.` });
+      setArchivos([]);
+      setSubiendo(false);
+      return;
+    }
     try {
       const { subidos, fallidos } = await subirArchivosYNotificar({
         pasId: caso.pas_id,
@@ -181,16 +202,18 @@ export default function PortalCasoCard({ caso, pasNombre, proximoEvento, plazoCi
                 <Icono nombre="mensaje" size={14} />Enviarle el seguimiento
               </a>
             )}
+            {demo && puedeSeguirlo && <Boton tamaño="sm" icono="mensaje" aria-expanded={verMensaje} onClick={() => setVerMensaje(v => !v)}>{verMensaje ? "Ocultar el mensaje" : "Enviarle el seguimiento"}</Boton>}
             {conEscrito && <Boton tamaño="sm" icono="escrito" onClick={() => setEscrito(true)}>Generar escrito</Boton>}
             {/* En la demo no va: el acceso se pide arriba y al final */}
             {consulta && !caso._demo && !demo && (
-              <a href={consulta} target="_blank" rel="noreferrer" title={demo ? "Te abre WhatsApp para pedir tu acceso" : "Te abre WhatsApp con el caso ya identificado"}
+              <a href={consulta} target="_blank" rel="noreferrer" title="Te abre WhatsApp con el caso ya identificado"
                 style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 12px", borderRadius: "var(--r-sm)", fontSize: 13, fontWeight: 600, textDecoration: "none", color: "var(--text)", background: "var(--card)", border: "1px solid var(--border2)", whiteSpace: "nowrap" }}>
-                <Icono nombre={demo ? "mensaje" : "telefono"} size={14} />{demo ? "Quiero mi acceso" : "Consultar al estudio"}
+                <Icono nombre="telefono" size={14} />Consultar al estudio
               </a>
             )}
           </span>
         </div>
+        {verMensaje && <MensajeDemo texto={textoCliente} />}
       </div>
 
       {open && (
@@ -247,9 +270,9 @@ export default function PortalCasoCard({ caso, pasNombre, proximoEvento, plazoCi
             </div>
           )}
 
-          <div>
+          <div data-recorrido={`documentacion-${caso.id}`}>
             <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>Adjuntar documentación</div>
-            <SelectorArchivos archivos={archivos} onChange={setArchivos} disabled={subiendo || caso._demo || demo} />
+            <SelectorArchivos archivos={archivos} onChange={setArchivos} disabled={subiendo || caso._demo} ejemplos={demo ? adjuntosDeEjemplo : undefined} />
             {archivos.length > 0 && (
               <Boton variante="primario" icono="adjuntar" onClick={subir} disabled={subiendo} style={{ marginTop: 10 }}>
                 {subiendo ? "Enviando…" : `Enviar ${archivos.length === 1 ? "1 archivo" : `${archivos.length} archivos`} al estudio`}
