@@ -4,6 +4,7 @@ import { fechaLocalISO, sumarDias } from "./formatters.js";
 import { estadoInfo } from "../constants.js";
 import { fechaPagoEstimada } from "./vistaCliente.js";
 import { margenPara } from "./margenes.js";
+import { proximoHabil } from "./plazos.js";
 
 // Fechas que se completan solas (si están vacías) al entrar a cada estado.
 // Iniciado = cargó el reclamo o pidió mediación; Reclamado = primer pedido de respuesta a la compañía.
@@ -65,13 +66,38 @@ export const pideDialogoEtapa = (caso, nuevo) => ESTADOS_CON_DATOS.includes(nuev
 // Estados en los que conviene avisarle al cliente en el momento
 export const ESTADOS_CON_AVISO = ["con_ofrecimiento", "esperando_pago"];
 
+// Iniciado = reclamo ya presentado: a los 14 días hay que pedirle novedades a la compañía
+export const DIAS_PEDIR_NOVEDADES = 14;
+const PEDIR_NOVEDADES = "Reclamar novedades a";
+
+// 14 días desde el inicio del reclamo; si cae en fin de semana o feriado, el día hábil siguiente.
+// Solo feriados: la feria judicial no cuenta, las compañías siguen atendiendo. Si ya pasaron los 14 días, es para hoy.
+function vencePedirNovedades(caso, hoy, feriados) {
+  const inicio = String(caso.fecha_inicio_reclamo || hoy).slice(0, 10);
+  const vence = sumarDias(inicio, DIAS_PEDIR_NOVEDADES);
+  return proximoHabil(vence > hoy ? vence : hoy, { feriados, inhabiles: new Map() });
+}
+
+// ¿La próxima acción cargada es el pedido de novedades y el caso sigue en Iniciado? Al hacerla corresponde pasar a Reclamado
+export const pideNovedades = caso => caso?.estado === "iniciado" && String(caso.proxima_accion || "").trim().startsWith(PEDIR_NOVEDADES);
+
+// Qué hacer con la acción al entrar a un estado. En Iniciado se carga sola (`cargada`), salvo que haya otra:
+// ahí se pregunta (`reemplaza` = la que está). En los demás estados se propone, como siempre.
+export function accionAlCambiarEstado(caso, margenes = {}, feriados = new Set(), hoy = fechaLocalISO()) {
+  const accion = accionSugerida(caso, margenes, hoy, feriados);
+  if (!accion || caso.estado !== "iniciado") return { accion };
+  if (pideNovedades(caso)) return { accion: null };
+  const actual = String(caso.proxima_accion || "").trim();
+  return actual ? { accion, reemplaza: actual } : { accion, cargada: true };
+}
+
 // Próxima acción que se propone al entrar a un estado: { texto, vence } o null
-export function accionSugerida(caso, margenes = {}, hoy = fechaLocalISO()) {
+export function accionSugerida(caso, margenes = {}, hoy = fechaLocalISO(), feriados = new Set()) {
   const cia = caso.compania_aseguradora || "la compañía";
   const en = dias => sumarDias(hoy, dias);
   switch (caso.estado) {
     case "doc_pendiente": return { texto: "Pedirle la documentación al cliente", vence: en(3) };
-    case "iniciado": return { texto: "Presentar el reclamo", vence: en(3) };
+    case "iniciado": return { texto: `${PEDIR_NOVEDADES} ${cia}`, vence: vencePedirNovedades(caso, hoy, feriados) };
     case "reclamado": return { texto: `Controlar la respuesta de ${cia} y reiterar si no contestó`, vence: en(margenPara(margenes, caso.compania_aseguradora)) };
     case "con_ofrecimiento": return { texto: "Hablar el ofrecimiento con el cliente", vence: en(3) };
     case "en_mediacion": return { texto: "Preparar la mediación", vence: en(7) };

@@ -1,7 +1,7 @@
 // Cálculos del Dashboard y de Análisis. Funciones puras sobre la lista de casos.
 import { fechaLocalISO, sumarDias, diasHasta } from "./formatters.js";
 import { margenPara } from "./margenes.js";
-import { prescripcion, PRESCRIPCION_ANIOS } from "./flujoEstados.js";
+import { prescripcion, PRESCRIPCION_ANIOS, DIAS_PEDIR_NOVEDADES } from "./flujoEstados.js";
 import { fechaPagoEstimada } from "./vistaCliente.js";
 
 export const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -164,7 +164,7 @@ export function reclamosQuietos(allCasos, hoy = new Date(), margenes = {}) {
 }
 
 // Primer pedido de respuesta a la compañía: entre estos días después de Iniciado
-export const VENTANA_RECLAMO = { desde: 7, hasta: 14 };
+export const VENTANA_RECLAMO = { desde: 7, hasta: DIAS_PEDIR_NOVEDADES };
 // Días que puede estar un acuerdo aceptado sin firmar antes de avisar
 export const DIAS_A_LA_FIRMA = 4;
 

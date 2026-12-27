@@ -39,7 +39,7 @@ const ATRASADOS_A_LA_VISTA = 3;
 // Tocar una fila abre el caso o el expediente; el tilde (Hecho) y Posponer están en cada fila.
 // filtro (panel de Hoy): "hoy", "atrasados" o "semana" muestra solo ese grupo (Atrasados, entero); sin filtro, los tres.
 // Cada grupo se pliega tocando su encabezado.
-export default function ParaHacer({ tareas, cal, filtro, onAbrir, onHecho, onPosponer, onReiterar }) {
+export default function ParaHacer({ tareas, cal, margenes, filtro, onAbrir, onHecho, onPosponer, onReiterar }) {
   const [verProximos, setVerProximos] = useState(leer);
   const [verAtrasadosTodos, setVerAtrasados] = useState(false);
   const [plegados, setPlegados] = useState(() => new Set());
@@ -80,7 +80,7 @@ export default function ParaHacer({ tareas, cal, filtro, onAbrir, onHecho, onPos
   const fila = g => {
     const plazo = g.tareas.find(t => t.plazo && t.vence);
     return (
-      <TarjetaCaso key={g.id} grupo={g} tipos={TIPO} onAbrir={abrir}
+      <TarjetaCaso key={g.id} grupo={g} margenes={margenes} tipos={TIPO} onAbrir={abrir}
         cuando={plazo ? cuandoCorto(describirPendiente(plazo.plazo, cal, plazo.jurisdiccion)) : undefined}
         menu={() => g.caso ? itemsCaso(g.caso, { abrir: () => abrir(g), extra: g.tareas.some(t => t.tipo === "quieto") && onReiterar ? [{ label: "Reiteré hoy", onClick: () => onReiterar(g.caso) }] : [] })
           : g.expediente ? itemsExpediente(g.expediente, { abrir: () => abrir(g) }) : [{ label: "Abrir", onClick: () => abrir(g) }]}

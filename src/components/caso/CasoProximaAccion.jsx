@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { fechaEnDias, diasHasta, describirPlazo, fmtDate } from "../../utils/formatters.js";
 import PlazoChip from "../ui/PlazoChip.jsx";
 import Icono from "../ui/Icono.jsx";
+import Boton from "../ui/Boton.jsx";
+import { pideNovedades } from "../../utils/flujoEstados.js";
 
 const PLAZOS = [
   { dias: 0, label: "Hoy" },
@@ -17,12 +19,14 @@ const PLAZOS = [
 export default function CasoProximaAccion({ formData, onChange, onHecho, Th }) {
   const campo = useRef(null);
   const [recienHecha, setRecienHecha] = useState("");
+  const [ofrecerReclamado, setOfrecerReclamado] = useState(false); // ya pediste novedades: corresponde pasar a Reclamado
   const vence = formData.proxima_accion_vence || "";
   const faltan = diasHasta(vence);
   const plazo = describirPlazo(vence);
   const actual = (formData.proxima_accion || "").trim();
   const hecho = () => {
     if (!actual || !onHecho) return;
+    setOfrecerReclamado(pideNovedades(formData));
     onHecho(actual);
     setRecienHecha(actual);
     campo.current?.focus();
@@ -44,6 +48,13 @@ export default function CasoProximaAccion({ formData, onChange, onHecho, Th }) {
       {recienHecha && !actual && (
         <div role="status" style={{ fontSize: 12, color: "var(--ok)", margin: "2px 0 6px" }}>
           “{recienHecha}” quedó en la bitácora como hecho. ¿Qué sigue ahora?
+        </div>
+      )}
+      {ofrecerReclamado && formData.estado === "iniciado" && !actual && (
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: "2px 0 10px", fontSize: 13, color: Th.text }}>
+          <span>Ya le pediste novedades a la compañía. ¿Pasás el caso a Reclamado?</span>
+          <Boton tamaño="sm" variante="primario" onClick={() => { setOfrecerReclamado(false); onChange("estado", "reclamado"); }}>Pasar a Reclamado</Boton>
+          <Boton tamaño="sm" variante="fantasma" onClick={() => setOfrecerReclamado(false)}>No</Boton>
         </div>
       )}
       <textarea

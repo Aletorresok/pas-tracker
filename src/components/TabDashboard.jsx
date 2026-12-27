@@ -18,6 +18,7 @@ import Toast from "./caso/Toast.jsx";
 import { registrarReiteracion, completarAccion, posponerAccion } from "../utils/storage.js";
 import { useDocumentacionPendiente } from "../hooks/useDocumentacionPendiente.js";
 import { useMargenes } from "../utils/margenes.js";
+import { estadoInfo } from "../constants.js";
 
 // Hoy: lo que entró (documentación del cliente, casos del portal), lo que hay que hacer, la plata que falta entrar,
 // y la agenda. (Mi día, con la rutina, se sacó el 29/11: no se usaba.) Los números del estudio están en Finanzas y Análisis.
@@ -112,7 +113,7 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
     setToast({ msg: ok, type: "success" });
     return true;
   };
-  const textoHecho = nueva => (nueva.nueva?.trim() ? "Listo. Próxima acción cargada" : "Listo");
+  const textoHecho = nueva => `Listo${nueva.estado ? `. Pasó a ${estadoInfo(nueva.estado).label}` : ""}${nueva.nueva?.trim() ? ". Próxima acción cargada" : ""}`;
   const alHecho = async (x, nueva, { expediente } = {}) => expediente
     ? aplicarExp(x, await completarAccionExpediente(x, nueva), textoHecho(nueva))
     : aplicar(x, await completarAccion(x, nueva), textoHecho(nueva));
@@ -167,7 +168,7 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
 
       {/* Lo que hay que hacer y, al lado, la plata que falta entrar y la agenda */}
       <div className="dash-cols" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.9fr) minmax(0, 1fr)", gap: 20, alignItems: "start" }}>
-        <ParaHacer tareas={tareas} cal={cal} filtro={filtro} onAbrir={abrirTarea} onHecho={alHecho} onPosponer={alPosponer} onReiterar={alReiterar} />
+        <ParaHacer tareas={tareas} cal={cal} margenes={margenes} filtro={filtro} onAbrir={abrirTarea} onHecho={alHecho} onPosponer={alPosponer} onReiterar={alReiterar} />
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           <div><CobrosResumen cobros={cobros} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId })} onVerTodos={() => onIrA?.("analisis")} /></div>
           <div id="hoy-documentacion" style={{ scrollMarginTop: 24 }}><DocumentacionHoy pendiente={documentacion} todosLosPas={todosLosPas} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId, pestana: "documentos" })} /></div>

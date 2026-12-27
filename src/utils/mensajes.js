@@ -95,7 +95,7 @@ export const PLANTILLAS_CLIENTE = [
 // Qué contar según el estado, para el PAS
 const NOVEDAD_POR_ESTADO = {
   doc_pendiente: "estamos juntando la documentación con el asegurado.",
-  iniciado: "estamos preparando el reclamo.",
+  iniciado: (c) => `ya presentamos el reclamo ante ${cia(c)}.`,
   reclamado: (c) => `ya presentamos el reclamo ante ${cia(c)} y esperamos respuesta.`,
   con_ofrecimiento: (c) => `${cia(c)} ofreció ${monto(c.monto_ofrecimiento) || "un monto"}; lo estamos negociando.`,
   en_mediacion: "está en mediación.",

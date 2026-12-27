@@ -172,6 +172,13 @@
 *   **Ficha del caso:** al abrir un caso desde el buscador, una compañía o un link con otra ficha abierta, se superponían (la nueva quedaba atrás). Ahora queda solo la última: `utils/fichaAbierta.js`, que usa `CasoOverlay.jsx`. La anterior guarda sola lo pendiente al cerrarse. Si es el mismo caso, queda la que ya estaba.
 *   **CUIT de compañías:** se copia solo con números (lista, ficha y click derecho) para pegarlo al facturar. En pantalla y en "Copiar para escrito" sigue con guiones.
 
+### 2026-12-27 — Iniciado: "Reclamar novedades" a los 14 días (rama `claude/project-thread-i4lqdf`)
+*   Al pasar un caso a **Iniciado** (ficha, "Mover a", etiqueta de estado) se carga sola la próxima acción "Reclamar novedades a [compañía]", a 14 días de la fecha de inicio del reclamo; si cae en fin de semana o feriado nacional, el día hábil siguiente. La feria judicial **no** la corre (las compañías atienden). Antes sugería "Presentar el reclamo" a 3 días. Lógica en `utils/flujoEstados.js` (`accionAlCambiarEstado`, `DIAS_PEDIR_NOVEDADES`).
+*   Si ya había otra próxima acción no se pisa: el cartel pregunta si cambiarla (`SugerenciaEstado`, `reemplaza`). La que se cargó sola se puede quitar ahí mismo.
+*   Al marcarla como **Hecho** se ofrece pasar el caso a Reclamado: en Hoy, casilla ya tildada con la acción siguiente propuesta (`completarAccion` acepta `estado`); en la ficha, botón "Pasar a Reclamado".
+*   Mientras la acción está vigente no sale el aviso del día 7 ("ya podés pedirle respuesta"); sigue para los casos Iniciados sin próxima acción.
+*   WhatsApp de novedad y resumen del mes al PAS: en Iniciado dicen que el reclamo ya se presentó (antes, "estamos preparando el reclamo").
+
 ### 2026-12-27 — Portal del PAS: ya no recibe honorarios ni próxima acción (SQL 51 y 52)
 *   El portal pedía la fila entera de `pas_casos`: no mostraba honorarios, próxima acción ni notas, pero llegaban al navegador. Ahora pide `casos_portal()` (SQL 51), que devuelve solo la lista de datos que el PAS puede ver. **Para mostrar un dato nuevo en el portal hay que sumarlo a esa función.**
 *   `comision_por_pagar` se calcula en la base (mismo criterio que `comisionPorPagar`), así no viajan las fechas ni el estado de los honorarios. La comisión del PAS se sigue viendo igual.
