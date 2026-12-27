@@ -147,6 +147,13 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Demo del portal: derivar, adjuntar y recorrido (rama `claude/project-thread-2sy48v`)
+*   **`/portal/demo`:** el caso que deriva el PAS aparece primero en "En curso", se pueden adjuntar archivos a cualquier caso y un recorrido de 5 pasos ("Ver el recorrido", `portal/RecorridoDemo.jsx`) muestra la cartera, un caso, la documentación, las estadísticas y termina en el formulario. En Cuenta, "Volver a empezar" borra lo probado.
+*   **Todo queda en la pestaña del navegador** (`sessionStorage` `portal-demo`, en `demoPortal.js`): los datos del caso y los nombres de los archivos, nunca su contenido. No escribe en la base ni manda mails; lo único que lee es `plazos_publicos` (las estadísticas, como antes).
+*   **Para no usar datos reales:** "Completar con un ejemplo" en el formulario y "Usar archivos de ejemplo".
+*   **"Enviarle el seguimiento" y "Avisale a tu cliente"** muestran el mensaje en pantalla en la demo. Antes el primero abría WhatsApp con el link a un caso que no existe.
+*   Sin SQL. El portal real funciona igual.
+
 ### 2026-12-27 — Pago vencido: preguntarle al cliente y reclamar con el mail armado (rama `claude/project-thread-q7wz18`)
 *   **Hoy → Para hacer:** desde el día de la fecha de pago, la fila del caso en Esperando pago muestra "Preguntarle al cliente" (WhatsApp) y "Reclamar el pago" (Gmail en la compu, app de mail en el celular). También aparecen si lo que está para hoy o atrasado es la acción "Controlar que … pague", que tapa el aviso. Nada se manda ni se anota solo.
 *   **El mail** (`utils/reclamoPago.js`) reclama capital y honorarios (solo capital si los honorarios ya se cobraron), con fecha de pago, siniestro y montos del caso. No cita normas, intereses ni plazos. Si falta un dato, la fila lo dice.
