@@ -153,6 +153,13 @@
 *   **PAS, plantillas nuevas** (aparecen solo cuando corresponden, campo `si`): "Cobró el cliente", "Transferencia de la comisión" y "Pedirle el CBU". **La comisión se nombra solo si el caso tiene `monto_comision_pas`**; los textos no hablan de honorarios ("Cuando cobre yo, te paso tu comisión").
 *   Sin SQL.
 
+### 2026-12-27 — Agenda: agendar llamadas con el cliente (rama `claude/project-thread-517a9f`)
+*   **Ficha → Resumen → Agenda:** tipo nuevo **Llamada** (30 minutos, sin link ni lugar). Al agendarla se abre Google Calendar con título, horario, teléfono del cliente, patente, siniestro y notas: falta tocar Guardar. Si el navegador bloquea la pestaña, avisa y queda el botón "Google Calendar".
+*   **Editar una llamada no abre Google Calendar**, porque crearía otro evento: si cambia el horario, avisa que hay que cambiarlo también ahí. Los demás tipos siguen igual, con el botón.
+*   **Hoy → Agenda** las muestra. Ni el PAS ni el cliente las ven: `eventos_portal()` y `extras_cliente()` devuelven solo mediación y audiencia, y el movimiento "Se agendó llamada…" queda interno.
+*   Sin SQL. **Falta redesplegar** las funciones `notificar` y `calendario`: hasta entonces el aviso de las 9 dice "Evento" en vez de "Llamada".
+*   Si algún día se activa el calendario suscribible con eventos, las llamadas guardadas en Google aparecerían dos veces.
+
 ### 2026-12-27 — Lista de la tarde: marcar qué contestó cada PAS (rama `claude/project-thread-kjwimx`)
 *   **Contactos → Sin contactar:** tocar WhatsApp registra el contacto solo (`handleWhatsAppPas`) y el PAS pasa a Contactados. Si no se pudo guardar, avisa y el PAS queda en la lista. En Contactados y PAS el botón solo abre el chat, para no pisar una respuesta ya marcada.
 *   **Hoy → "¿Qué te contestaron?"** (`dashboard/RespuestasPAS.jsx`, reglas en `utils/respuestasPas.js`): Interesado / No quiso / No respondió con un toque y "Deshacer". Los contactos de hoy aparecen desde las 14 (`HORA_LISTA_TARDE`); los de días anteriores sin marcar, a cualquier hora. Tocar el nombre abre "Registrar contacto"; en el menú, "No le escribí" borra ese contacto.
@@ -172,7 +179,7 @@
 
 ### 2026-12-27 — Portal del PAS: tampoco lee el seguimiento ni las notas de audiencias (SQL 53 y 54)
 *   El PAS podía leer en la base su fila entera de `pas_lista` (contacto, respuesta, seguimiento, prioridad) y de `pas_eventos` (notas, lugar, link). Ahora el portal pide `mi_ficha_portal()` (solo el nombre) y `eventos_portal()` (caso, tipo y fecha de las próximas mediaciones y audiencias). En pantalla no cambia nada.
-*   **Orden: SQL 53 → publicar la app → SQL 54** (borra los permisos `pas_ve_su_ficha` y `pas_ve_eventos`; control: en esas dos tablas solo queda `admin_todo`).
+*   **Orden: SQL 53 → publicar la app → SQL 54** (borra los permisos `pas_ve_su_ficha` y `pas_ve_eventos`; control: en esas dos tablas solo queda `admin_todo`). Los dos ya se corrieron (27/12).
 
 ### 2026-12-27 — Una sola ficha de caso abierta y CUIT sin guiones al copiar (rama `claude/project-thread-ed8dwd`)
 *   **Ficha del caso:** al abrir un caso desde el buscador, una compañía o un link con otra ficha abierta, se superponían (la nueva quedaba atrás). Ahora queda solo la última: `utils/fichaAbierta.js`, que usa `CasoOverlay.jsx`. La anterior guarda sola lo pendiente al cerrarse. Si es el mismo caso, queda la que ya estaba.
