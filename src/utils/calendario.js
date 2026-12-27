@@ -3,7 +3,7 @@
 import { supabase } from "../supabase.js";
 
 export const INCLUIR = [
-  { k: "eventos", l: "Mediaciones, audiencias y reuniones", desc: "Con hora y link de la videollamada" },
+  { k: "eventos", l: "Llamadas, mediaciones, audiencias y reuniones", desc: "Con hora y link de la videollamada" },
   { k: "plazos", l: "Plazos", desc: "Todo el día, el día que vencen; los fatales con aviso la tarde anterior" },
   { k: "escritos", l: "Escritos pendientes", desc: "El día de la fecha objetivo" },
   { k: "acciones", l: "Próximas acciones de los casos", desc: "Puede ser mucho: una por caso activo con plazo" },

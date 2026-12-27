@@ -1,8 +1,10 @@
-// Agenda de los casos: mediaciones, audiencias, vencimientos y reuniones (tabla pas_eventos).
+// Agenda de los casos: llamadas, mediaciones, audiencias, vencimientos y reuniones (tabla pas_eventos).
 import { supabase } from "../supabase.js";
 import { partesAR, instanteAR, fechaLocalISO, diasEntreFechas, ZONA_AR } from "./formatters.js";
 
+// "llamada" es interna: ni el portal del PAS ni la vista del cliente la reciben (en la base solo devuelven mediación y audiencia)
 export const TIPOS_EVENTO = [
+  { k: "llamada", l: "Llamada" },
   { k: "mediacion", l: "Mediación" },
   { k: "audiencia", l: "Audiencia" },
   { k: "vencimiento", l: "Vencimiento" },
@@ -37,6 +39,7 @@ export function linkGoogleCalendar(ev, caso = {}) {
   const f = d => { const p = partesAR(d); return `${p.fecha.replace(/-/g, "")}T${p.hora.replace(":", "")}00`; };
   const titulo = `${tipoEvento(ev.tipo)} · ${caso.asegurado || "Caso"}${caso.compania_aseguradora ? ` vs ${caso.compania_aseguradora}` : ""}`;
   const detalle = [
+    ev.tipo === "llamada" && caso.telefono_asegurado && `Teléfono: ${caso.telefono_asegurado}`,
     ev.link && `Link: ${ev.link}`,
     caso.patente && `Patente: ${caso.patente}`,
     caso.nro_siniestro && `Siniestro: ${caso.nro_siniestro}`,
@@ -46,6 +49,14 @@ export function linkGoogleCalendar(ev, caso = {}) {
   const p = new URLSearchParams({ action: "TEMPLATE", text: titulo, dates: `${f(ini)}/${f(fin)}`, ctz: ZONA, details: detalle });
   if (ev.lugar || ev.link) p.set("location", ev.lugar || ev.link);
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
+}
+
+// Abre Google Calendar con el evento cargado. Devuelve false si el navegador bloqueó la pestaña.
+export function abrirGoogleCalendar(ev, caso) {
+  const pestaña = window.open(linkGoogleCalendar(ev, caso), "_blank");
+  if (!pestaña) return false;
+  pestaña.opener = null;
+  return true;
 }
 
 const avisar = () => window.dispatchEvent(new Event(CAMBIO));
