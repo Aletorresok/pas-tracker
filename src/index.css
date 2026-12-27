@@ -468,6 +468,20 @@ h2 { font-family: var(--font); letter-spacing: 0; }
 .ft-btn { height: 32px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--border2); background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .ft-btn:hover { border-color: var(--muted); }
 .ft-btn.wa { width: 32px; padding: 0; justify-content: center; color: var(--wa); }
+/* Lista de la tarde (Hoy): qué contestó cada PAS. En el celular los tres botones van abajo, a todo el ancho */
+.fila-respuesta { display: flex; align-items: center; gap: 8px 10px; padding: 9px 0; }
+.fila-respuesta + .fila-respuesta { border-top: 1px solid var(--border); }
+.fr-quien { flex: 1; min-width: 0; display: flex; flex-direction: column; background: none; border: none; padding: 0; text-align: left; cursor: pointer; font: inherit; color: var(--text); }
+.fr-quien > span { max-width: 100%; }
+.fr-botones { display: flex; gap: 6px; }
+.fr-botones .ft-btn { justify-content: center; }
+.fr-botones .ft-btn:disabled { opacity: .5; cursor: default; }
+@media (max-width: 640px) {
+  .fila-respuesta { flex-wrap: wrap; }
+  .fr-botones { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fr-botones .ft-btn { height: 44px; padding: 0 4px; }
+}
+@media (max-width: 360px) { .fr-botones .ft-btn { font-size: 12px; padding: 0 2px; } }
 /* ── Tinta y oro (Hoy) ── */
 /* Patente en formato placa (ficha del caso) */
 .placa { font-family: var(--mono); font-weight: 600; font-size: 12.5px; letter-spacing: .04em; padding: 1px 8px; border-radius: var(--r-xs); border: 1px solid var(--border2); background: var(--card2); color: var(--text); }

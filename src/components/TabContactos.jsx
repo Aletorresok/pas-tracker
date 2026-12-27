@@ -37,6 +37,7 @@ export default function TabContactos({
   onToggleDescartado,
   onAgregarPas,
   onMailEnviado,
+  onWhatsApp,
   mailsHoy = 0,
 }) {
   const [vista, setVista] = useState("agendado");
@@ -138,6 +139,17 @@ export default function TabContactos({
     else setError(`No se pudo registrar el mail a ${p.nombre || "este PAS"}, así que no se abrió. Probá de nuevo.`);
     return ok;
   };
+  // WhatsApp: el chat se abre siempre; si no quedó registrado, se avisa y el PAS sigue en la lista
+  const anotandoRef = useRef(new Set());
+  const anotarWhatsApp = async (p, tel) => {
+    if (anotandoRef.current.has(p.id)) return;
+    anotandoRef.current.add(p.id);
+    setError("");
+    const ok = await onWhatsApp(p, tel);
+    anotandoRef.current.delete(p.id);
+    if (ok) onAgregarPas?.(p);
+    else setError(`Se abrió el chat, pero no se pudo registrar el contacto con ${p.nombre || "este PAS"}. Anotalo con "Registrar".`);
+  };
   const toggleDerivador = (id) => { if (porId[String(id)]) onAgregarPas?.(porId[String(id)]); onToggleDerivador(id); };
 
   const iStyle = {
@@ -233,6 +245,7 @@ export default function TabContactos({
           derivadores={derivadores}
           onContactar={contactar}
           onMail={mandarMail}
+          onWhatsApp={anotarWhatsApp}
           mailBloqueado={mailsHoy >= MAILS_POR_DIA}
           onToggleDerivador={toggleDerivador}
           onToggleDescartado={onToggleDescartado}

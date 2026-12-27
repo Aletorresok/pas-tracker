@@ -35,6 +35,27 @@ async function traerContactosPorId(ids) {
   });
 }
 
+// Contactos hechos con los PAS, del más viejo al más nuevo (los del mismo día, por hora)
+const traerHistorial = () => traerTodo(() => supabase.from("pas_historial").select("*")
+  .order("fecha", { ascending: true }).order("ts", { ascending: true }).order("id"));
+
+const agruparHistorial = filas => {
+  const h = {};
+  filas.forEach(row => {
+    (h[String(row.pas_id)] ||= []).push({
+      id: row.id,
+      fecha: row.fecha,
+      resultados: Array.isArray(row.resultados) ? row.resultados : [],
+      nota: row.nota || "",
+      ts: row.ts || Date.now(),
+      canal: row.canal || null,
+      respuesta: row.respuesta || null,
+      respuesta_fecha: row.respuesta_fecha || null,
+    });
+  });
+  return h;
+};
+
 export function usePASData() {
   // `pas` guarda solo los contactos que la app usa siempre: los que tienen historial,
   // casos o son derivadores. El resto (miles, sin contactar) se pide
@@ -66,7 +87,7 @@ export function usePASData() {
       ] = await Promise.all([
         supabase.from("pas_contactos").select("id", { count: "exact", head: true }),
         supabase.from("pas_descartados").select("*"),
-        traerTodo(() => supabase.from("pas_historial").select("*").order("fecha", { ascending: true })),
+        traerHistorial(),
         traerTodo(() => supabase.from("pas_casos").select("*").order("id")),
         supabase.from("pas_derivadores").select("*"),
         supabase.from("pas_manuales").select("*"),
@@ -93,18 +114,7 @@ export function usePASData() {
 
       // Procesamiento de Historial
       if (historialData?.length) {
-        const h = {};
-        historialData.forEach(row => {
-          const pid = String(row.pas_id);
-          if (!h[pid]) h[pid] = [];
-          h[pid].push({
-            fecha: row.fecha,
-            resultados: Array.isArray(row.resultados) ? row.resultados : [],
-            nota: row.nota || "",
-            ts: row.ts || Date.now(),
-          });
-        });
-        setHistorial(h);
+        setHistorial(agruparHistorial(historialData));
       }
 
       // Procesamiento de Casos
@@ -166,6 +176,22 @@ export function usePASData() {
     }
   }, []);
 
+  // Lo mismo con los contactos: los que se hicieron a la mañana desde el celular aparecen a la tarde en la compu
+  const refrescarHistorial = useCallback(async () => {
+    try {
+      const filas = await traerHistorial();
+      const contactos = await traerContactosPorId([...new Set(filas.filter(f => f.canal).map(f => String(f.pas_id)))]);
+      setPas(prev => {
+        const cargados = new Set(prev.map(p => String(p.id)));
+        const nuevos = contactos.filter(p => !cargados.has(String(p.id)));
+        return nuevos.length ? [...prev, ...nuevos.map(normalizarContacto)] : prev;
+      });
+      setHistorial(agruparHistorial(filas));
+    } catch (err) {
+      console.warn("[usePASData] No se pudieron refrescar los contactos:", err);
+    }
+  }, []);
+
   return {
     pas, setPas, agregarPas,
     totalContactos,
@@ -177,5 +203,6 @@ export function usePASData() {
     loading,
     reloadAllData: loadAllData,
     refrescarCasos,
+    refrescarHistorial,
   };
 }

@@ -7,9 +7,10 @@ import { abrirCompania } from "./utils/companiaAbierta.js";
 
 // ── IMPORTS: UTILIDADES
 import { parsePAS, fechaLocalISO, bajarArchivo } from "./utils/formatters.js";
-import { RESULTADO_MAIL, RESULTADO_RECORDATORIO, esMailEnviado } from "./utils/mensajes.js";
+import { RESULTADO_INTERESADO, RESULTADO_MAIL, RESULTADO_RECORDATORIO, esMailEnviado } from "./utils/mensajes.js";
+import { contactoWhatsApp, contactoSinRespuesta, cambiosRespuesta } from "./utils/respuestasPas.js";
 import { copiaPendiente, descargarCopiaCompleta, ultimaCopia } from "./utils/copiaSeguridad.js";
-import { saveStorage, upsertPasManual, insertHistorialEntry, deleteCaso, restaurarCaso } from "./utils/storage.js";
+import { saveStorage, upsertPasManual, insertHistorialEntry, actualizarHistorial, borrarContactoWhatsApp, deleteCaso, restaurarCaso } from "./utils/storage.js";
 import { leerAbrir, limpiarAbrir } from "./utils/enlaces.js";
 import AvisoDeshacer from "./components/ui/AvisoDeshacer.jsx";
 import AtrapaErrores from "./components/ui/AtrapaErrores.jsx";
@@ -68,6 +69,7 @@ function AppPrincipal() {
     loading,
     reloadAllData,
     refrescarCasos,
+    refrescarHistorial,
   } = usePASData();
 
   // ── STATE GLOBAL
@@ -155,12 +157,50 @@ function AppPrincipal() {
     reader.readAsArrayBuffer(file);
   }, [reloadAllData]);
 
+  // ── Lista de la tarde: qué contestó cada PAS (utils/respuestasPas.js). Las cuatro devuelven true si se guardó.
+  const cambiarContacto = useCallback((pasId, id, cambios) => setHistorial(prev => ({
+    ...prev, [pasId]: (prev[pasId] || []).map(e => (e.id === id ? { ...e, ...cambios } : e)),
+  })), [setHistorial]);
+  const handleResponderPas = useCallback(async (pasId, entrada, k, fecha) => {
+    const cambios = cambiosRespuesta(k, fecha);
+    const ok = await actualizarHistorial(entrada.id, cambios);
+    if (ok) cambiarContacto(pasId, entrada.id, cambios);
+    return ok;
+  }, [cambiarContacto]);
+  const handleDeshacerRespuesta = useCallback(async (pasId, entrada) => {
+    const cambios = { resultados: [], respuesta: null, respuesta_fecha: null };
+    const ok = await actualizarHistorial(entrada.id, cambios);
+    if (ok) cambiarContacto(pasId, entrada.id, cambios);
+    return ok;
+  }, [cambiarContacto]);
+  const handleNoEscribi = useCallback(async (pasId, entrada) => {
+    const ok = await borrarContactoWhatsApp(entrada.id);
+    if (ok) setHistorial(prev => ({ ...prev, [pasId]: (prev[pasId] || []).filter(e => e.id !== entrada.id) }));
+    return ok;
+  }, [setHistorial]);
+  // Tocar WhatsApp en "Sin contactar" registra el contacto solo. Primero se guarda y después sale de la lista.
+  const handleWhatsAppPas = useCallback(async (p, tel) => {
+    const entry = contactoWhatsApp(tel);
+    const id = await insertHistorialEntry(p.id, entry);
+    if (id) setHistorial(prev => ({ ...prev, [p.id]: [...(prev[p.id] || []), { ...entry, id }] }));
+    return !!id;
+  }, [setHistorial]);
+
   // Registra el contacto y, según cómo quedó, lo marca como derivador o descartado
   const handleSaveContacto = useCallback(async ({ fecha, resultados, nota, decision }) => {
     const id = modalPas.id;
-    const entry = { fecha, resultados, nota, ts: Date.now() };
-    setHistorial(prev => ({ ...prev, [id]: [...(prev[id] || []), entry] }));
-    await insertHistorialEntry(id, entry);
+    // Si le habías escrito y faltaba marcar qué contestó, esto es la respuesta a ese contacto, no uno nuevo
+    const pendiente = contactoSinRespuesta(historial[id]);
+    const contesto = resultados.includes(RESULTADO_INTERESADO) || decision === "deriva";
+    if (pendiente && contesto) {
+      if (!(await handleResponderPas(id, pendiente, "interesado", fecha))) { window.alert("No se pudo guardar el contacto. Revisá la conexión y probá de nuevo."); return false; }
+    } else if (!(pendiente && decision === "seguimiento" && pendiente.fecha === fecha)) {
+      // "Sigue en seguimiento" todavía no dice qué contestó: queda para la lista de la tarde
+      const entry = { fecha, resultados, nota, ts: Date.now(), canal: decision === "seguimiento" && !resultados.length ? "otro" : null };
+      const nuevoId = await insertHistorialEntry(id, entry);
+      if (!nuevoId) { window.alert("No se pudo guardar el contacto. Revisá la conexión y probá de nuevo."); return false; }
+      setHistorial(prev => ({ ...prev, [id]: [...(prev[id] || []), { ...entry, id: nuevoId }] }));
+    }
 
     const quiereDerivador = decision === "deriva";
     const quiereDescartado = decision === "descarta";
@@ -175,7 +215,8 @@ function AppPrincipal() {
       await saveStorage("pas_descartados", upd);
     }
     setModalPas(null);
-  }, [modalPas, derivadores, descartados]);
+    return true;
+  }, [modalPas, historial, derivadores, descartados, handleResponderPas]);
 
   // Mail de presentación: se registra como contacto antes de abrir el mail (sale de "Sin contactar").
   // Devuelve si se guardó: si falló, el PAS queda en la lista y el mail no se abre.
@@ -257,12 +298,12 @@ function AppPrincipal() {
     let oculta = null;
     const alCambiar = () => {
       if (document.hidden) { oculta = Date.now(); return; }
-      if (oculta && Date.now() - oculta > 120000) refrescarCasos();
+      if (oculta && Date.now() - oculta > 120000) { refrescarCasos(); refrescarHistorial(); }
       oculta = null;
     };
     document.addEventListener("visibilitychange", alCambiar);
     return () => document.removeEventListener("visibilitychange", alCambiar);
-  }, [refrescarCasos]);
+  }, [refrescarCasos, refrescarHistorial]);
 
   // Saca un caso de memoria (quien llama ya lo borró de Supabase)
   const handleQuitarCaso = useCallback((pasId, id) => {
@@ -451,7 +492,7 @@ function AppPrincipal() {
           {/* TABS CONTENT · cada pestaña se descarga recién cuando se abre */}
           <AtrapaErrores clave={mainTab}>
           <Suspense fallback={<div className="cargando-tab" aria-busy="true">Cargando…</div>}>
-          {!appLoading && !loading && totalContactos > 0 && mainTab === "dashboard" && <TabDashboard pas={pas} casos={casos} darkMode={darkMode} pasManuales={pasManuales} onCasoLocal={handleCasoLocal} onIrA={setMainTab} onAbrirExpediente={abrirExpediente} />}
+          {!appLoading && !loading && totalContactos > 0 && mainTab === "dashboard" && <TabDashboard pas={pas} casos={casos} darkMode={darkMode} pasManuales={pasManuales} onCasoLocal={handleCasoLocal} onIrA={setMainTab} onAbrirExpediente={abrirExpediente} historial={historial} derivadores={derivadores} descartados={descartados} onResponderPas={handleResponderPas} onDeshacerRespuesta={handleDeshacerRespuesta} onNoEscribi={handleNoEscribi} onRegistrarPas={setModalPas} />}
           {!appLoading && !loading && totalContactos > 0 && mainTab === "ajustes" && <TabAjustes pas={pas} casos={casos} pasManuales={pasManuales} historial={historial} />}
           {!appLoading && !loading && totalContactos > 0 && mainTab === "finanzas" && <TabFinanzas pas={pas} casos={casos} pasManuales={pasManuales} darkMode={darkMode} onCasoLocal={handleCasoLocal} encabezado={<EncabezadoNumeros actual="finanzas" onIr={setMainTab} />} />}
           {!appLoading && !loading && totalContactos > 0 && mainTab === "analisis" && <TabAnalisis pas={pas} casos={casos} historial={historial} darkMode={darkMode} pasManuales={pasManuales} onCasoLocal={handleCasoLocal} onIrA={setMainTab} encabezado={<EncabezadoNumeros actual="analisis" onIr={setMainTab} />} />}
@@ -460,7 +501,7 @@ function AppPrincipal() {
           {!appLoading && !loading && totalContactos > 0 && mainTab === "companias" && <TabCompanias allCasos={allCasos} />}
           {!appLoading && !loading && totalContactos > 0 && mainTab === "biblioteca" && <TabBiblioteca cargarNuevo={cargarBiblioteca} />}
           {!appLoading && !loading && totalContactos > 0 && mainTab === "herramientas" && <TabHerramientas casos={casos} todosLosPas={todosLosPas} abrir={herramientaAbrir} />}
-          {!appLoading && !loading && totalContactos > 0 && mainTab === "prospeccion" && <TabProspeccion pas={pas} historial={historial} derivadores={derivadores} descartados={descartados} darkMode={darkMode} onContactar={setModalPas} onToggleDerivador={handleToggleDerivador} onToggleDescartado={handleToggleDescartado} onDescartarVarios={handleDescartarVarios} onAgregarPas={agregarPas} onMailEnviado={handleMailEnviado} onRecordatorio={handleRecordatorio} mailsHoy={mailsHoy} />}
+          {!appLoading && !loading && totalContactos > 0 && mainTab === "prospeccion" && <TabProspeccion pas={pas} historial={historial} derivadores={derivadores} descartados={descartados} darkMode={darkMode} onContactar={setModalPas} onToggleDerivador={handleToggleDerivador} onToggleDescartado={handleToggleDescartado} onDescartarVarios={handleDescartarVarios} onAgregarPas={agregarPas} onMailEnviado={handleMailEnviado} onWhatsApp={handleWhatsAppPas} onRecordatorio={handleRecordatorio} mailsHoy={mailsHoy} />}
           {!appLoading && !loading && totalContactos > 0 && mainTab === "clientes" && <TabClientes foco={clienteFoco} pas={pas} casos={casos} derivadores={derivadores} onCasoLocal={handleCasoLocal} darkMode={darkMode} pasManuales={pasManuales} onAddPasManual={handleAddPasManual} />}
           </Suspense>
           </AtrapaErrores>

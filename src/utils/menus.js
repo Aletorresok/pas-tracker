@@ -61,14 +61,14 @@ export function itemsExpediente(e, { abrir, mover } = {}) {
 }
 
 // ── PAS (contacto o cliente derivador) ──────────────────────────
-// acciones: { abrir, contactar, mail, nuevoCaso, resumen, editar, derivador: { activo, onToggle }, descartado: { activo, onToggle } }
-export function itemsPAS(p, { abrir, contactar, mail, nuevoCaso, resumen, editar, derivador, descartado } = {}) {
+// acciones: { abrir, contactar, escribir (WhatsApp que además registra el contacto), mail, nuevoCaso, resumen, editar, derivador: { activo, onToggle }, descartado: { activo, onToggle } }
+export function itemsPAS(p, { abrir, contactar, escribir, mail, nuevoCaso, resumen, editar, derivador, descartado } = {}) {
   const tel = (p.telefonos || [])[0] || p.telefono;
   return [
     abrir && { label: abrir.label || "Ver detalle", onClick: abrir.onClick },
     nuevoCaso && { label: "Nuevo caso", onClick: () => nuevoCaso(p) },
     contactar && !descartado?.activo && { label: "Registrar contacto", onClick: () => contactar(p) },
-    whatsapp(tel, p.nombre),
+    escribir && tel ? { label: "WhatsApp", onClick: () => escribir(tel) } : whatsapp(tel, p.nombre),
     mail && p.mail && { label: "Mail de presentación", onClick: () => mail(p) },
     resumen && { label: "Resumen del mes", onClick: () => resumen(p) },
     editar && { label: "Editar PAS", onClick: () => editar(p) },
