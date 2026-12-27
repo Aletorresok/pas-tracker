@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { PLANTILLAS_CLIENTE, plantillasPas, plantillaSugerida, plantillaSugeridaPas, textoCliente, linkWhatsApp } from "../../utils/mensajes.js";
+import { plantillasCliente, plantillasPas, plantillaSugerida, plantillaSugeridaPas, textoCliente, linkWhatsApp } from "../../utils/mensajes.js";
 import { useControlDocumentos } from "../../utils/controlDocumentos.js";
+import { cargarCompania } from "../../utils/ofertas.js";
 import { faltantesDe } from "../../utils/documentacion.js";
 import Icono from "../ui/Icono.jsx";
 
@@ -18,19 +19,29 @@ export default function AvisarWhatsApp({ caso, pasNombre = "", pasTelefono = "",
 
   // Si la elegida deja de corresponder (ej.: se destildó el cobro), vuelve a la sugerida
   const sugerida = p => (p === "cliente" ? plantillaSugerida(caso) : plantillaSugeridaPas(caso));
-  const lista = para === "cliente" ? PLANTILLAS_CLIENTE : plantillasPas(caso);
+  const lista = para === "cliente" ? plantillasCliente(caso) : plantillasPas(caso);
   const actual = lista.find(p => p.k === plantilla) || lista.find(p => p.k === sugerida(para)) || lista[0];
   // "Pedir documentación" nombra solo lo que falta en la carpeta del caso (si se pudo revisar)
   const control = useControlDocumentos().porCaso[caso.id];
   const faltan = control?.encontrada ? faltantesDe(caso, control.tipos) : null;
-  const extra = { pasNombre, faltanCliente: faltan?.cliente, faltanPas: faltan?.pas };
+  // "Después de la llamada" dice en cuánto paga esta compañía, si está en su ficha
+  const [plazoPagoDias, setPlazoPagoDias] = useState(null);
+  const usaPlazo = abierto && actual.k === "post_llamada";
+  useEffect(() => {
+    if (!usaPlazo) return;
+    let vivo = true;
+    setPlazoPagoDias(null);
+    cargarCompania(caso.compania_aseguradora).then(d => vivo && setPlazoPagoDias(Number(d?.plazo_pago_dias) || null));
+    return () => { vivo = false; };
+  }, [usaPlazo, caso.compania_aseguradora]);
+  const extra = { pasNombre, plazoPagoDias, faltanCliente: faltan?.cliente, faltanPas: faltan?.pas };
 
   // Rearma el texto al cambiar de plantilla o destinatario (si no lo editaste a mano)
   useEffect(() => {
     if (!abierto || tocado) return;
     setTexto(para === "cliente" ? textoCliente(actual, caso, extra) : actual.texto(caso, extra));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abierto, para, actual.k, caso.estado, caso.fecha_cobro, caso.fecha_cobro_honorarios, caso.monto_comision_pas, caso.fecha_pago_comision, caso.monto_ofrecimiento, caso.monto_cobro_asegurado, caso.fecha_pago, faltan?.cliente.join(), faltan?.pas.join()]);
+  }, [abierto, para, actual.k, caso.estado, caso.fecha_cobro, caso.fecha_cobro_honorarios, caso.monto_comision_pas, caso.fecha_pago_comision, caso.monto_ofrecimiento, caso.monto_cobro_asegurado, caso.fecha_pago, faltan?.cliente.join(), faltan?.pas.join(), plazoPagoDias, caso.compania_aseguradora]);
 
   const elegirPara = (p) => { setPara(p); setTocado(false); setPlantilla(sugerida(p)); };
   const elegirPlantilla = (k) => { setPlantilla(k); setTocado(false); };
@@ -75,7 +86,7 @@ export default function AvisarWhatsApp({ caso, pasNombre = "", pasTelefono = "",
         {lista.map(p => <button key={p.k} type="button" aria-pressed={actual.k === p.k} onClick={() => elegirPlantilla(p.k)} style={chip(actual.k === p.k)}>{p.l}</button>)}
       </div>
 
-      <textarea aria-label="Texto del mensaje" rows={5} value={texto} onChange={e => { setTexto(e.target.value); setTocado(true); }} style={{ ...campo, resize: "vertical", lineHeight: 1.45 }} />
+      <textarea aria-label="Texto del mensaje" rows={texto.length > 400 ? 12 : 5} value={texto} onChange={e => { setTexto(e.target.value); setTocado(true); }} style={{ ...campo, resize: "vertical", lineHeight: 1.45 }} />
 
       {para === "cliente" && !caso.telefono_asegurado && (
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
