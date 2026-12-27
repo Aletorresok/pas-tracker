@@ -7,8 +7,9 @@ const peso = b => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : 
 // En celular (pantalla táctil) se ofrece sacar la foto en el momento
 const esTactil = () => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
 
-// Elegir fotos o PDF (o sacar la foto con el celular), ver la lista y quitar alguno antes de mandar
-export default function SelectorArchivos({ archivos, onChange, disabled }) {
+// Elegir fotos o PDF (o sacar la foto con el celular), ver la lista y quitar alguno antes de mandar.
+// ejemplos: solo en la demostración, función que devuelve archivos inventados para probar sin buscar ninguno
+export default function SelectorArchivos({ archivos, onChange, disabled, ejemplos }) {
   const elegir = useRef(null);
   const camara = useRef(null);
 
@@ -31,6 +32,7 @@ export default function SelectorArchivos({ archivos, onChange, disabled }) {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {esTactil() && <Boton icono="camara" onClick={() => camara.current?.click()} disabled={disabled}>Sacar foto</Boton>}
         <Boton icono="adjuntar" onClick={() => elegir.current?.click()} disabled={disabled}>{esTactil() ? "Elegir archivos" : "Elegir fotos o PDF"}</Boton>
+        {ejemplos && archivos.length === 0 && <Boton variante="fantasma" onClick={() => onChange(ejemplos())} disabled={disabled}>Usar archivos de ejemplo</Boton>}
       </div>
       {archivos.length > 0 && (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>

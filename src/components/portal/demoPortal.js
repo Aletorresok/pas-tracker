@@ -7,12 +7,31 @@ export const TEXTO_ACCESO = "Hola Alexis, vi la demostración del portal de prod
 
 const mov = (dias, texto) => ({ texto, fecha: fechaEnDias(dias), ts: Date.parse(fechaEnDias(dias)) + 12 * 3600e3 });
 
+// ── Lo que prueba el PAS en la demostración ──
+// Queda solo en esta pestaña del navegador (se borra al cerrarla): los casos que deriva y los nombres de los archivos
+// que adjunta, nunca su contenido. No se manda nada a la base ni por mail.
+const PRUEBAS = "portal-demo";
+const SIN_PRUEBAS = { casos: [], adjuntos: {} };
+export const leerPruebas = () => { try { return { ...SIN_PRUEBAS, ...JSON.parse(sessionStorage.getItem(PRUEBAS) || "{}") }; } catch { return SIN_PRUEBAS; } };
+export const guardarPruebas = p => { try { sessionStorage.setItem(PRUEBAS, JSON.stringify(p)); } catch { /* sin almacenamiento */ } };
+export const borrarPruebas = () => { try { sessionStorage.removeItem(PRUEBAS); } catch { /* sin almacenamiento */ } };
+
+// Un archivo adjuntado en la demo, con la misma forma que devuelve adjuntosDelCaso
+export const adjuntoDemo = (nombre, creado = fechaEnDias(0)) => ({ ruta: `demo-${nombre}-${Math.random().toString(36).slice(2)}`, nombre, creado });
+
+// Para completar el formulario con un toque, sin escribir datos de nadie
+export const datosDeEjemplo = () => ({ asegurado: "Acosta Julieta", telefono: "11 5555-0107", patente: "AG482LM", dni: "30111222", fecha_siniestro: fechaEnDias(-3), compania: "Sancor" });
+const archivoDeEjemplo = (nombre, kb, type = "application/pdf") => new File([new Uint8Array(kb * 1024)], nombre, { type });
+// Al derivar, lo que se le pide al productor; en un caso ya derivado, lo que le puede pasar después su cliente
+export const archivosDeEjemplo = () => [archivoDeEjemplo("Denuncia.pdf", 240), archivoDeEjemplo("Certificado de cobertura.pdf", 180)];
+export const adjuntosDeEjemplo = () => [archivoDeEjemplo("Fotos de los daños.jpg", 420, "image/jpeg"), archivoDeEjemplo("Presupuesto del taller.pdf", 150)];
+
 export function casosDemo() {
   return [
     {
       id: "demo-1", asegurado: "Romero Lucía", patente: "AE512KD", compania_aseguradora: "Sancor",
       estado: "doc_pendiente", fecha_derivacion: fechaEnDias(-1), fecha_ultimo_movimiento: fechaEnDias(-1),
-      telefono_asegurado: "1155550101",
+      telefono_asegurado: "1155550101", adjuntos: [adjuntoDemo("Denuncia.pdf", fechaEnDias(-1))],
       mensaje_cliente: "Recibimos tu caso. Te escribimos por WhatsApp para pedirte la cédula verde y las fotos del auto.",
       movimientos: [mov(-1, "Caso recibido. Se le pidió la documentación al asegurado.")],
     },
@@ -20,6 +39,7 @@ export function casosDemo() {
       id: "demo-2", asegurado: "Fernández Martín", patente: "AC318PL", compania_aseguradora: "Federación Patronal",
       estado: "reclamado", fecha_derivacion: fechaEnDias(-30), fecha_inicio_reclamo: fechaEnDias(-24), fecha_reclamo: fechaEnDias(-22),
       fecha_ultimo_movimiento: fechaEnDias(-3), dni_asegurado: "30512487", telefono_asegurado: "1155550102",
+      adjuntos: [adjuntoDemo("Denuncia.pdf", fechaEnDias(-30)), adjuntoDemo("Certificado de cobertura.pdf", fechaEnDias(-30))],
       mensaje_cliente: "El reclamo está presentado. La compañía pidió el presupuesto del taller y ya se lo mandamos.",
       movimientos: [
         mov(-3, "La compañía pidió el presupuesto del taller: enviado."),

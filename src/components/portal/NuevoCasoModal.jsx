@@ -9,6 +9,8 @@ import { estadoInfo } from "../../constants.js";
 import { leerDocumentos, datosLeidos, companiaDesde } from "../../utils/denunciaPortal.js";
 import SelectorArchivos from "./SelectorArchivos.jsx";
 import DatosLeidos from "./DatosLeidos.jsx";
+import { MensajeDemo } from "./PortalCasoCard.jsx";
+import { adjuntoDemo, archivosDeEjemplo, datosDeEjemplo } from "./demoPortal.js";
 import Boton from "../ui/Boton.jsx";
 import Icono from "../ui/Icono.jsx";
 
@@ -28,15 +30,16 @@ const ayuda = { display: "block", fontSize: 12, color: "var(--muted)", marginTop
 
 // Derivar un caso desde el portal: la documentación, el titular, el asegurado y la compañía del tercero.
 // Si la denuncia es un PDF que se sabe leer, completa los datos; el productor los revisa antes de mandar.
+// demo: el caso se agrega a la lista de la demostración, sin guardar nada en la base ni mandar mails.
 // Al terminar muestra la confirmación y ofrece pasarle al cliente el link de seguimiento.
-export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado, casos = [], companias = [], demo = false }) {
-  const [form, setForm] = useState(leerBorrador);
+export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado, casos = [], companias = [], demo = false, onVerCaso }) {
+  const [form, setForm] = useState(() => (demo ? VACIO : leerBorrador()));
   const [archivos, setArchivos] = useState([]);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [listo, setListo] = useState(null); // { caso, fallidos }
 
-  useEffect(() => { if (!listo) guardarBorrador(form); }, [form, listo]);
+  useEffect(() => { if (!listo && !demo) guardarBorrador(form); }, [form, listo, demo]);
   // Esc cierra (si no está enviando)
   useEffect(() => {
     const tecla = e => { if (e.key === "Escape" && !enviando) onClose(); };
@@ -100,8 +103,6 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
     if (leyendo) return;
     const faltan = [form.mismo === null && "si el titular y el asegurado son la misma persona", form.mismo === false && !form.asegurado_poliza.trim() && "el asegurado de la póliza", !form.asegurado.trim() && "el titular", !form.telefono.trim() && "el teléfono", !form.fecha_siniestro && "la fecha del siniestro", !form.compania.trim() && "la compañía"].filter(Boolean);
     if (faltan.length) { setError(`Falta completar ${faltan.join(", ").replace(/, ([^,]*)$/, " y $1")}.`); return; }
-    // Demostración: no se guarda nada
-    if (demo) { setError("Esto es una demostración: el caso no se guarda. Con tu acceso, al tocar \"Derivar caso\" le llega al estudio en el momento."); return; }
     setEnviando(true);
     setError("");
 
@@ -124,6 +125,15 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
       fecha_derivacion: fechaLocalISO(),
       caso_id: Date.now(),
     };
+    // Demostración: el caso va a la lista de esta pestaña y termina acá
+    if (demo) {
+      // (sin el detalle leído: la demo guarda los casos en la pestaña y ahí no van datos de terceros)
+      const caso = { ...Object.fromEntries(Object.entries(nuevoCaso).filter(([k]) => !(k in detalle))), fecha_ultimo_movimiento: nuevoCaso.fecha_derivacion, movimientos: [], adjuntos: archivos.map(f => adjuntoDemo(f.name)) };
+      onCasoCreado?.(caso);
+      setListo({ caso, fallidos: [] });
+      setEnviando(false);
+      return;
+    }
     // Sin .select(): el PAS puede cargar casos pero no leer la tabla (SQL 52), por eso el id se genera acá
     const { error: dbError } = await supabase.from("pas_casos").insert([nuevoCaso]);
     if (dbError) {
@@ -160,15 +170,21 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
           <button type="button" onClick={onClose} disabled={enviando} aria-label="Cerrar" style={{ background: "none", border: "none", color: "var(--muted)", cursor: "pointer", display: "flex", padding: 4 }}><Icono nombre="cerrar" size={18} /></button>
         </div>
 
-        {listo ? <Confirmacion {...listo} pasNombre={pasNombre} onOtro={otro} onListo={onClose} /> : (
+        {listo ? <Confirmacion {...listo} demo={demo} pasNombre={pasNombre} onOtro={otro} onListo={demo ? () => onVerCaso(listo.caso.id) : onClose} /> : (
           <form onSubmit={enviar} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <span style={{ ...ayuda, marginTop: 0 }}><span style={{ color: "var(--bad)" }}>*</span> Obligatorio. Lo demás se puede completar después.</span>
+            {demo && (
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", background: "var(--card2)", borderRadius: "var(--r-sm)", padding: "10px 12px", fontSize: 13, color: "var(--sub)", lineHeight: 1.45 }}>
+                <span style={{ flex: "1 1 180px" }}>Es una demostración: no se manda nada y no hace falta que uses datos reales.</span>
+                <Boton tamaño="sm" onClick={() => { setForm({ ...VACIO, ...datosDeEjemplo(), mismo: true }); setArchivos(archivosDeEjemplo()); setError(""); }}>Completar con un ejemplo</Boton>
+              </div>
+            )}
             {error && <div role="alert" style={{ background: "color-mix(in srgb, var(--bad) 10%, var(--card))", border: "1px solid var(--bad)", borderRadius: "var(--r-sm)", padding: "10px 12px", color: "var(--bad)", fontSize: 13 }}>{error}</div>}
 
             <div>
               <span style={etiqueta}>Denuncia y documentación <span style={opcional}>(se puede mandar después)</span></span>
               <span style={{ ...ayuda, margin: "0 0 8px" }}>Empezá por acá: con la denuncia en PDF se completan solos los datos del siniestro. Por ahora se leen las de Provincia Seguros; las demás se mandan igual y los datos los cargás abajo.</span>
-              <SelectorArchivos archivos={archivos} onChange={cambiarArchivos} disabled={enviando} />
+              <SelectorArchivos archivos={archivos} onChange={cambiarArchivos} disabled={enviando} ejemplos={demo ? archivosDeEjemplo : undefined} />
               <div role="status" style={{ fontSize: 13, marginTop: 6 }}>
                 {leyendo > 0 ? <span style={{ color: "var(--sub)" }}>Leyendo el documento…</span>
                   : patentes.length > 1 ? <span style={{ color: "var(--warn)" }}>Los documentos son de autos distintos ({patentes.join(" y ")}). Quitá el que no corresponde.</span>
@@ -244,16 +260,18 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
   );
 }
 
-function Confirmacion({ caso, fallidos, pasNombre, onOtro, onListo }) {
+function Confirmacion({ caso, fallidos, demo, pasNombre, onOtro, onListo }) {
   const puede = clientePuedeEntrar(caso);
-  const texto = `Hola ${primerNombre(caso.asegurado || "")}, soy ${pasNombre ? primerNombre(pasNombre) : "tu productor de seguros"}. Le pasé tu caso al ${FIRMA}, que se va a encargar del reclamo${caso.compania_aseguradora ? ` ante ${caso.compania_aseguradora}` : ""}. Te va a escribir en estos días.${puede ? ` Podés seguir cómo va y mandar la documentación acá: ${linkVistaCliente(caso.patente)} (entrás con la patente y los últimos 3 números de tu DNI).` : ""}`;
+  const texto = `Hola ${primerNombre(caso.asegurado || "")}, soy ${pasNombre && !demo ? primerNombre(pasNombre) : "tu productor de seguros"}. Le pasé tu caso al ${FIRMA}, que se va a encargar del reclamo${caso.compania_aseguradora ? ` ante ${caso.compania_aseguradora}` : ""}. Te va a escribir en estos días.${puede ? ` Podés seguir cómo va y mandar la documentación acá: ${linkVistaCliente(caso.patente)} (entrás con la patente y los últimos 3 números de tu DNI).` : ""}`;
   const wa = linkWhatsApp(caso.telefono_asegurado, texto);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
         <span style={{ flex: "none", width: 36, height: 36, borderRadius: "50%", background: "color-mix(in srgb, var(--ok) 15%, var(--card))", color: "var(--ok)", display: "grid", placeItems: "center" }}><Icono nombre="check" size={20} /></span>
         <div style={{ fontSize: 14, color: "var(--sub)", lineHeight: 1.5 }}>
-          <b style={{ color: "var(--text)" }}>{nombrePropio(caso.asegurado)}</b> ya está en el estudio. Lo ves en "En curso"; cuando lo tomemos, la tarjeta lo muestra.
+          {demo
+            ? <><b style={{ color: "var(--text)" }}>{nombrePropio(caso.asegurado)}</b> ya aparece en "En curso". Es una demostración: no se mandó nada. Con tu acceso, el caso le llega al estudio en el momento.</>
+            : <><b style={{ color: "var(--text)" }}>{nombrePropio(caso.asegurado)}</b> ya está en el estudio. Lo ves en "En curso"; cuando lo tomemos, la tarjeta lo muestra.</>}
         </div>
       </div>
       {fallidos.length > 0 && (
@@ -267,12 +285,13 @@ function Confirmacion({ caso, fallidos, pasNombre, onOtro, onListo }) {
           <div style={{ fontSize: 13, color: "var(--sub)", marginBottom: 10, lineHeight: 1.45 }}>
             Un WhatsApp contándole que el estudio lo va a contactar{puede ? " y con el link para seguir el caso y mandar la documentación" : ""}.
           </div>
-          <a href={wa} target="_blank" rel="noreferrer" className="btn-wa-grande" style={{ padding: "9px 14px", fontSize: 14 }}><Icono nombre="mensaje" size={16} /> Avisarle por WhatsApp</a>
+          {demo ? <MensajeDemo texto={texto} />
+            : <a href={wa} target="_blank" rel="noreferrer" className="btn-wa-grande" style={{ padding: "9px 14px", fontSize: 14 }}><Icono nombre="mensaje" size={16} /> Avisarle por WhatsApp</a>}
         </div>
       )}
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
         <Boton variante="fantasma" icono="agregar" onClick={onOtro}>Derivar otro</Boton>
-        <Boton variante="primario" onClick={onListo}>Listo</Boton>
+        <Boton variante="primario" onClick={onListo}>{demo ? "Ver el caso" : "Listo"}</Boton>
       </div>
     </div>
   );

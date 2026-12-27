@@ -1,5 +1,5 @@
 import NuevoCasoModal from "./NuevoCasoModal.jsx";
-import { useState, useEffect, Component } from "react";
+import { useState, useEffect, useCallback, Component } from "react";
 import { supabase } from "../../supabase.js";
 import { ESTADOS_CASO, fmtDate, fmtMoney, theme } from "./portalTheme.js";
 import PortalCasoCard, { queSigue } from "./PortalCasoCard.jsx";
@@ -10,13 +10,14 @@ import CambiarPasswordModal from "./CambiarPasswordModal.jsx";
 import { useInstalarApp } from "../../hooks/useInstalarApp.js";
 import GraficoCompanias from "../GraficoCompanias.jsx";
 import PreguntasDemo from "./PreguntasDemo.jsx";
+import RecorridoDemo, { irAMarca } from "./RecorridoDemo.jsx";
 import Logo from "../ui/Logo.jsx";
 import Ilustracion from "../ui/Ilustracion.jsx";
 import { plazosRespuesta, comisionPagada } from "../../utils/metricas.js";
 import { fechaPagoEstimada, explicacionEtapaPas } from "../../utils/vistaCliente.js";
 import { diaDeAccion, fechaLocalISO, fechaEnDias, primerNombre, nombrePropio } from "../../utils/formatters.js";
 import { linkWhatsApp, TELEFONO_ESTUDIO } from "../../utils/mensajes.js";
-import { PAS_DEMO, TEXTO_ACCESO, casosDemo, eventosDemo, plazosDemo, filasDesdePlazos } from "./demoPortal.js";
+import { PAS_DEMO, TEXTO_ACCESO, casosDemo, eventosDemo, plazosDemo, filasDesdePlazos, leerPruebas, guardarPruebas, borrarPruebas, adjuntoDemo } from "./demoPortal.js";
 import { cargarPlazosPublicos } from "../../utils/consultas.js";
 import { nombreVisible } from "../../utils/companias.js";
 import { cargarPagos, abrirComprobante } from "../../utils/comprobantes.js";
@@ -47,12 +48,12 @@ const DEMO_CASO = {
 };
 
 // Fila de la lista compacta: nombre, compañía, etapa y lo que sigue (o lo último). Al tocarla se abre la tarjeta completa.
-function FilaCaso({ caso, abierta, onToggle, plazoCia, primera, children }) {
+function FilaCaso({ caso, marca, abierta, onToggle, plazoCia, primera, children }) {
   const sigue = queSigue(caso, plazoCia);
   const ultima = caso.movimientos?.[0];
   const linea = sigue || (ultima ? `${fmtDate(ultima.fecha)} · ${ultima.texto}` : caso.mensaje_cliente || "");
   return (
-    <li style={{ borderTop: primera ? "none" : "1px solid var(--border)", listStyle: "none" }}>
+    <li data-recorrido={marca} style={{ borderTop: primera ? "none" : "1px solid var(--border)", listStyle: "none" }}>
       <button type="button" onClick={onToggle} aria-expanded={abierta}
         style={{ width: "100%", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "2px 10px", alignItems: "center", padding: "12px 14px", background: abierta ? "var(--card2)" : "none", border: "none", font: "inherit", color: "var(--text)", textAlign: "left", cursor: "pointer", minHeight: 56 }}>
         <span style={{ minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -67,11 +68,14 @@ function FilaCaso({ caso, abierta, onToggle, plazoCia, primera, children }) {
   );
 }
 
+// Los casos de la demostración más lo que probó el PAS (casos derivados y archivos adjuntados)
+const conPruebas = p => [...p.casos, ...casosDemo()].map(c => ({ ...c, adjuntos: [...(p.adjuntos[c.id] || []), ...(c.adjuntos || [])] }));
+
 // demo: /portal/demo, con casos inventados y sin base de datos (ver demoPortal.js)
 export default function PortalHome({ session, onLogout, dark, onToggleDark, demo = false }) {
   const T = theme(dark);
   const [pasInfo, setPasInfo] = useState(demo ? PAS_DEMO : null);
-  const [casos,   setCasos]   = useState(() => (demo ? casosDemo() : []));
+  const [casos,   setCasos]   = useState(() => (demo ? conPruebas(leerPruebas()) : []));
   const [loading, setLoading] = useState(!demo);
   const [error,   setError]   = useState(null); // null | "sin_vinculo" | "carga"
   const [intento, setIntento] = useState(0); // "Reintentar" vuelve a cargar
@@ -98,6 +102,28 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
   const app = useInstalarApp();
   const [menu, setMenu] = useState(false);
   const [fabVisible, setFabVisible] = useState(true);
+
+  // Demo: a los casos inventados se suman los que derivó y los archivos que adjuntó el PAS para probar
+  const [pruebas, setPruebas] = useState(() => (demo ? leerPruebas() : null));
+  const [paso, setPaso] = useState(null); // paso del recorrido que se está mostrando (null = cerrado)
+  useEffect(() => {
+    if (!demo) return;
+    guardarPruebas(pruebas);
+    setCasos(conPruebas(pruebas));
+  }, [demo, pruebas]);
+  const adjuntarDemo = (id, nombres) => setPruebas(p => ({ ...p, adjuntos: { ...p.adjuntos, [id]: [...nombres.map(n => adjuntoDemo(n)), ...(p.adjuntos[id] || [])] } }));
+  const verTodoElCurso = () => { setPestana("curso"); setEstadoSel(null); setBusqueda(""); };
+  const reiniciarDemo = () => { borrarPruebas(); setPruebas(leerPruebas()); verTodoElCurso(); setFilaAbierta(null); setPaso(null); window.scrollTo({ top: 0 }); };
+  const mostrarPaso = useCallback(p => { setPaso(p); if (p.caso) { setPestana("curso"); setEstadoSel(null); setBusqueda(""); setFilaAbierta(p.caso); } }, []);
+  const cerrarRecorrido = useCallback(() => setPaso(null), []);
+  const casoCreado = nuevo => {
+    if (!demo) { setCasos(prev => [nuevo, ...prev.filter(c => !c._demo)]); return; }
+    setPruebas(p => ({ ...p, casos: [nuevo, ...p.casos] }));
+    verTodoElCurso(); // que se vea aunque haya un filtro puesto
+    setFilaAbierta(nuevo.id);
+  };
+  const verCaso = id => { setModalNuevoCaso(false); setTimeout(() => irAMarca(`caso-${id}`), 80); };
+
   useEffect(() => {
     let ultimo = window.scrollY;
     const alMover = () => {
@@ -256,6 +282,7 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
                     app.puede && { l: "Instalar la app", icono: "instalar", f: app.instalar },
                     { l: dark ? "Modo claro" : "Modo oscuro", icono: dark ? "sol" : "luna", f: onToggleDark },
                     !demo && { l: "Cambiar contraseña", icono: "candado", f: () => setCambPwd(true) },
+                    demo && { l: "Volver a empezar", icono: "recargar", f: reiniciarDemo },
                     { l: demo ? "Salir de la demostración" : "Salir", icono: "salir", f: onLogout },
                   ].filter(Boolean).map(o => (
                     <button key={o.l} type="button" role="menuitem" onClick={() => { setMenu(false); o.f(); }}
@@ -273,13 +300,14 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
       {demo && (
         <div style={{ maxWidth: 1120, margin: "0 auto", padding: "16px 16px 0" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", background: "color-mix(in srgb, var(--accent) 9%, var(--card))", border: "1px solid color-mix(in srgb, var(--accent) 30%, transparent)", borderRadius: "var(--r-sm)", padding: "12px 14px", fontSize: 14 }}>
-              <span style={{ flex: "1 1 240px" }}><b>Demostración</b> con casos inventados: así vas a seguir los reclamos de tus clientes.</span>
+              <span style={{ flex: "1 1 240px" }}><b>Demostración</b> con casos inventados. Probá lo que quieras: derivar un caso, adjuntar documentación. No se manda nada.</span>
+              <Boton variante="primario" tamaño="sm" style={{ padding: "8px 14px", fontSize: 14 }} onClick={() => setPaso({})}>Ver el recorrido</Boton>
               <a href={linkWhatsApp(TELEFONO_ESTUDIO, TEXTO_ACCESO)} target="_blank" rel="noreferrer" className="btn-wa-grande" style={{ padding: "8px 14px", fontSize: 14 }}><Icono nombre="mensaje" size={15} /> Quiero mi acceso</a>
             </div>
         </div>
       )}
       {/* Tinta y oro: banda oscura con el saludo, el título grande y los números de la cartera (también en el celular) */}
-      <section className="portal-banda" aria-label="Tu cartera">
+      <section className="portal-banda" data-recorrido="cartera" aria-label="Tu cartera">
         <div className="portal-banda-in">
           <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: "1 1 360px", minWidth: 0 }}>
             <span style={{ fontSize: 15, color: "var(--tinta-sub)" }}>{saludo ? `Hola, ${saludo}` : "Tus casos"}</span>
@@ -358,7 +386,7 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
             </section>
           )}
 
-          {estadisticas && <div className="hide-mobile">{estadisticas}</div>}
+          {estadisticas && <div className="hide-mobile" data-recorrido="estadisticas">{estadisticas}</div>}
         </aside>
 
         {/* Casos */}
@@ -413,29 +441,34 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
               {lista.map((c, i) => {
                 const plazoCia = plazos[nombreVisible(c.compania_aseguradora)]?.promedio;
                 return (
-                  <FilaCaso key={c.id} primera={i === 0} caso={c} plazoCia={plazoCia} abierta={filaAbierta === c.id} onToggle={() => setFilaAbierta(a => (a === c.id ? null : c.id))}>
-                    <PortalCasoCard incrustada demo={demo} caso={c} pasNombre={pasInfo?.nombre} proximoEvento={eventos[c.id]} plazoCia={plazoCia} />
+                  <FilaCaso key={c.id} marca={`caso-${c.id}`} primera={i === 0} caso={c} plazoCia={plazoCia} abierta={filaAbierta === c.id} onToggle={() => setFilaAbierta(a => (a === c.id ? null : c.id))}>
+                    <PortalCasoCard incrustada demo={demo} detalleAbierto={paso?.detalle && paso.caso === c.id} onAdjuntosDemo={adjuntarDemo} caso={c} pasNombre={pasInfo?.nombre} proximoEvento={eventos[c.id]} plazoCia={plazoCia} />
                   </FilaCaso>
                 );
               })}
             </ul>
           ) : (
-            lista.map(c => <PortalCasoCard key={c.id} demo={demo} caso={c} pasNombre={pasInfo?.nombre} proximoEvento={eventos[c.id]} plazoCia={plazos[nombreVisible(c.compania_aseguradora)]?.promedio} />)
+            lista.map(c => (
+              <div key={c.id} data-recorrido={`caso-${c.id}`} style={{ borderRadius: "var(--r-lg)" }}>
+                <PortalCasoCard demo={demo} detalleAbierto={paso?.detalle && paso.caso === c.id} onAdjuntosDemo={adjuntarDemo} caso={c} pasNombre={pasInfo?.nombre} proximoEvento={eventos[c.id]} plazoCia={plazos[nombreVisible(c.compania_aseguradora)]?.promedio} />
+              </div>
+            ))
           )}
 
-          {estadisticas && <div className="solo-movil">{estadisticas}</div>}
+          {estadisticas && <div className="solo-movil" data-recorrido="estadisticas">{estadisticas}</div>}
 
           {demo && <PreguntasDemo T={T} />}
         </main>
       </div>
 
       {/* Botón fijo para derivar en celular */}
-      <button type="button" className={`fab-derivar${fabVisible ? "" : " fab-oculto"}`} onClick={() => setModalNuevoCaso(true)}>
+      {!paso && <button type="button" className={`fab-derivar${fabVisible ? "" : " fab-oculto"}`} onClick={() => setModalNuevoCaso(true)}>
         <Icono nombre="agregar" size={18} /> Derivar caso
-      </button>
+      </button>}
+      {demo && paso && <RecorridoDemo onPaso={mostrarPaso} onCerrar={cerrarRecorrido} onDerivar={() => { setPaso(null); setModalNuevoCaso(true); }} />}
 
       {cambPwd && <CambiarPasswordModal onClose={() => setCambPwd(false)} dark={dark} />}
-      {modalNuevoCaso && <NuevoCasoModal demo={demo} pasId={pasId} pasNombre={pasInfo?.nombre} casos={casos} onClose={() => setModalNuevoCaso(false)} onCasoCreado={(nuevo) => setCasos(prev => [nuevo, ...prev.filter(c => !c._demo)])} dark={dark} companias={companiasUnicas} />}
+      {modalNuevoCaso && <NuevoCasoModal demo={demo} pasId={pasId} pasNombre={pasInfo?.nombre} casos={casos} onClose={() => setModalNuevoCaso(false)} onCasoCreado={casoCreado} onVerCaso={verCaso} dark={dark} companias={companiasUnicas} />}
     </div>
   );
 }
