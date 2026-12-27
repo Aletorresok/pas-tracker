@@ -3,6 +3,8 @@ import { fechaLocalISO, sumarDias, nombrePropio } from "../../utils/formatters.j
 import { itemsCaso, itemsExpediente } from "../../utils/menus.js";
 import { describirPendiente } from "../expediente/ChipPendiente.jsx";
 import { cuandoCorto } from "../ui/FilaAsunto.jsx";
+import { useDirectorio } from "../../utils/companias.js";
+import { hayPagoQueReclamar, useContactosDeCasos } from "../../utils/reclamoPago.js";
 import Icono from "../ui/Icono.jsx";
 import Ilustracion from "../ui/Ilustracion.jsx";
 import TarjetaCaso from "./TarjetaCaso.jsx";
@@ -62,6 +64,9 @@ export default function ParaHacer({ tareas, cal, margenes, filtro, onAbrir, onHe
   }, []);
   const hoy = fechaLocalISO();
   const grupos = useMemo(() => agruparPorCaso(tareas), [tareas]);
+  // Mails para reclamar pagos y honorarios: contacto de cada caso con algo vencido y directorio de compañías
+  const contactos = useContactosDeCasos(useMemo(() => grupos.filter(g => hayPagoQueReclamar(g.caso)).map(g => g.caso.id).sort(), [grupos]));
+  const directorio = useDirectorio();
   const finSemana = sumarDias(hoy, 7);
   const paraHoy = grupos.filter(g => g.vence === hoy);
   const atrasadas = grupos.filter(g => g.vence && g.vence < hoy); // agruparPorCaso ya los deja del más viejo al más nuevo
@@ -80,7 +85,7 @@ export default function ParaHacer({ tareas, cal, margenes, filtro, onAbrir, onHe
   const fila = g => {
     const plazo = g.tareas.find(t => t.plazo && t.vence);
     return (
-      <TarjetaCaso key={g.id} grupo={g} margenes={margenes} tipos={TIPO} onAbrir={abrir}
+      <TarjetaCaso key={g.id} grupo={g} margenes={margenes} contactos={contactos} directorio={directorio} tipos={TIPO} onAbrir={abrir}
         cuando={plazo ? cuandoCorto(describirPendiente(plazo.plazo, cal, plazo.jurisdiccion)) : undefined}
         menu={() => g.caso ? itemsCaso(g.caso, { abrir: () => abrir(g), extra: g.tareas.some(t => t.tipo === "quieto") && onReiterar ? [{ label: "Reiteré hoy", onClick: () => onReiterar(g.caso) }] : [] })
           : g.expediente ? itemsExpediente(g.expediente, { abrir: () => abrir(g) }) : [{ label: "Abrir", onClick: () => abrir(g) }]}

@@ -150,6 +150,13 @@
 ### 2026-12-27 — "Deshacer" también devuelve los datos del cobro (rama `claude/deshacer-cobrado`)
 *   En la ficha, "Deshacer" después de pasar a Cobrado volvía la etapa pero dejaba la fecha de cobro y el monto que cargó el diálogo: la indemnización seguía como pagada. Ahora vuelve a lo que había antes (`deshacer.previos` en `CasoUnificado.jsx`). No corrige los casos que ya quedaron así.
 
+### 2026-12-27 — Pago vencido: preguntarle al cliente y reclamar con el mail armado (rama `claude/project-thread-q7wz18`)
+*   **Hoy → Para hacer:** desde el día de la fecha de pago, la fila del caso en Esperando pago muestra "Preguntarle al cliente" (WhatsApp) y "Reclamar el pago" (Gmail en la compu, app de mail en el celular). También aparecen si lo que está para hoy o atrasado es la acción "Controlar que … pague", que tapa el aviso. Nada se manda ni se anota solo.
+*   **El mail** (`utils/reclamoPago.js`) reclama capital y honorarios (solo capital si los honorarios ya se cobraron), con fecha de pago, siniestro y montos del caso. No cita normas, intereses ni plazos. Si falta un dato, la fila lo dice.
+*   **Destinatarios:** quien lleva el siniestro (contacto del caso) y Facturación / pagos de la compañía; si no hay, el mail general; si no, Siniestros. Sin ninguno, se abre sin destinatario y ofrece cargarlo.
+*   **Solo honorarios:** si el cliente ya cobró y los honorarios están facturados sin cobrar, la fila muestra "Reclamar mis honorarios", con un mail solo por eso. El aviso "Honorarios facturados sin cobrar" sigue venciendo a los 30 días de la factura o del pago.
+*   Sin SQL. Componente `dashboard/PagoVencido.jsx`.
+
 ### 2026-12-27 — Mensajes de cierre al cliente y al PAS (rama `claude/project-thread-i0aa9d`)
 *   **Cuándo se ofrecen** (`avisoDeCobro` en `utils/mensajes.js`): al tildar "Indemnización pagada al asegurado" o al pasar el caso a Cobrado (ficha, etiqueta de estado, "Mover a"), el cartel de cambio de etapa trae el WhatsApp de cierre al cliente y, después de mandarlo, "Avisarle también al PAS". Al tildar "Mis honorarios cobrados", el aviso al PAS de la transferencia, solo si el caso tiene comisión sin pagar. Nada se manda solo; al destildar, el cartel se va.
 *   **Cliente, "Pago acreditado":** ya no dice "Coordinemos para liquidarte" (cobra directo en su cuenta). No pide reseña: quedó para más adelante.
