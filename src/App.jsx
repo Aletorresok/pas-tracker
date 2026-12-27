@@ -44,6 +44,7 @@ import EncabezadoNumeros from './components/EncabezadoNumeros.jsx'
 import { iniciarControl, actualizarCasos } from './utils/controlDocumentos.js'
 import CasoOverlay from './components/caso/CasoOverlay.jsx'
 import { aplanarCasos } from './utils/metricas.js'
+import { leerVueltaGmail } from './utils/gmail.js'
 const PortalCliente = lazy(() => import('./components/portal/PortalCliente.jsx'));
 const PortalExpediente = lazy(() => import('./components/portal/PortalExpediente.jsx'));
 
@@ -74,7 +75,7 @@ function AppPrincipal() {
   } = usePASData();
 
   // ── STATE GLOBAL
-  const [mainTab, setMainTab] = useState("dashboard");
+  const [mainTab, setMainTab] = useState(() => leerVueltaGmail() ? "ajustes" : "dashboard"); // al volver de Google (/?gmail=…)
   const [expedienteAbrir, setExpedienteAbrir] = useState(null); // id a abrir al ir a Expedientes desde Hoy
   const abrirExpediente = useCallback(id => { setExpedienteAbrir(id); setMainTab("expedientes"); }, []);
   // Ctrl+K también lleva a herramientas y acciones (no solo a casos y PAS)
