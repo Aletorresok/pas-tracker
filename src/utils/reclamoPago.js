@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase.js";
 import { fmtDate, fmtMoney, fechaLocalISO, nombrePropio, primerNombre } from "./formatters.js";
-import { indemnizacionPagada, honorariosCobrados } from "./metricas.js";
+import { indemnizacionPagada, honorariosCobrados, tieneHonorarios } from "./metricas.js";
 import { fechaPagoEstimada } from "./vistaCliente.js";
 import { FIRMA, TELEFONO_ESTUDIO } from "./mensajes.js";
 import { CAMBIO_CONTACTO } from "./ofertas.js";
@@ -18,6 +18,14 @@ export function pagoVencido(caso, hoy = fechaLocalISO()) {
   return Boolean(fecha) && fecha <= hoy;
 }
 
+// El cliente ya cobró y faltan solo los honorarios, que están facturados (y no quedan a futuro según la fecha de pago)
+export function honorariosVencidos(caso, hoy = fechaLocalISO()) {
+  if (!caso || caso.estado === "desistido" || !indemnizacionPagada(caso) || honorariosCobrados(caso)) return false;
+  const fecha = fechaPagoEstimada(caso);
+  return tieneHonorarios(caso) && Boolean(caso.fecha_factura) && (!fecha || fecha <= hoy);
+}
+export const hayPagoQueReclamar = caso => pagoVencido(caso) || honorariosVencidos(caso);
+
 const cuandoEra = (fecha, hoy) => (fecha === hoy ? "para hoy" : `para el ${fmtDate(fecha)}`);
 
 export function textoConsultaPago(caso, hoy = fechaLocalISO()) {
@@ -26,30 +34,33 @@ export function textoConsultaPago(caso, hoy = fechaLocalISO()) {
     .replace("Hola , ", "Hola, ");
 }
 
-// Mail a la compañía por lo que falta cobrar: capital y, si no están cobrados, honorarios.
+// Mail a la compañía por lo que falta cobrar: capital y, si no están cobrados, honorarios; o solo honorarios si el cliente ya cobró.
 // No cita normas, intereses ni plazos: solo la fecha de pago y los montos cargados en el caso.
 export function mailReclamoPago(caso, hoy = fechaLocalISO()) {
   const nombre = nombrePropio(caso.asegurado);
+  const soloHonorarios = indemnizacionPagada(caso);
   // El capital es el acordado; "Lo que cobró el asegurado" solo si el acordado no está
   const capital = num(caso.monto_acordado) || num(caso.monto_cobro_asegurado);
   const honorarios = num(caso.monto_cobro_yo);
   const datos = [nombre, caso.patente && `dominio ${caso.patente}`, caso.fecha_siniestro && `ocurrido el ${fmtDate(caso.fecha_siniestro)}`].filter(Boolean).join(", ");
   const siniestro = caso.nro_siniestro ? `siniestro N° ${caso.nro_siniestro}` : "siniestro de referencia";
   const conceptos = [
-    `- Capital${capital ? `: ${fmtMoney(capital)}` : ""}`,
+    !soloHonorarios && `- Capital${capital ? `: ${fmtMoney(capital)}` : ""}`,
     !honorariosCobrados(caso) && `- Honorarios${honorarios ? `: ${fmtMoney(honorarios)}` : ""}${caso.nro_factura ? ` (factura ${caso.nro_factura})` : ""}`,
   ].filter(Boolean);
   return {
-    asunto: ["Reclamo de pago", caso.nro_siniestro && `Siniestro ${caso.nro_siniestro}`, nombre].filter(Boolean).join(" - "),
+    asunto: [soloHonorarios ? "Reclamo de pago de honorarios" : "Reclamo de pago", caso.nro_siniestro && `Siniestro ${caso.nro_siniestro}`, nombre].filter(Boolean).join(" - "),
     cuerpo: [
       "Estimados:",
       "",
-      `Les escribo por el ${siniestro}${datos ? ` (${datos})` : ""}. El pago acordado estaba previsto ${cuandoEra(fechaPagoEstimada(caso), hoy)} y no tengo registro de que se haya acreditado.`,
+      `Les escribo por el ${siniestro}${datos ? ` (${datos})` : ""}. ${soloHonorarios
+        ? `El capital ya fue abonado, pero no tengo registro de que se hayan acreditado mis honorarios${caso.fecha_factura ? `, facturados el ${fmtDate(caso.fecha_factura)}` : ""}.`
+        : `El pago acordado estaba previsto ${cuandoEra(fechaPagoEstimada(caso), hoy)} y no tengo registro de que se haya acreditado.`}`,
       "",
       "Reclamo el pago de:",
       ...conceptos,
       "",
-      "Les pido que lo regularicen y me confirmen la fecha de acreditación. Si ya lo hicieron, envíenme por favor los comprobantes.",
+      `Les pido que lo regularicen y me confirmen la fecha de acreditación. Si ya lo hicieron, envíenme por favor ${soloHonorarios ? "el comprobante" : "los comprobantes"}.`,
       "",
       "Quedo a la espera de su respuesta.",
       "",
@@ -63,7 +74,7 @@ export function mailReclamoPago(caso, hoy = fechaLocalISO()) {
 // Lo que el mail no puede decir porque no está cargado en el caso
 export const faltaParaReclamar = caso => [
   !caso.nro_siniestro && "el N° de siniestro",
-  !num(caso.monto_acordado) && !num(caso.monto_cobro_asegurado) && "el monto acordado",
+  !indemnizacionPagada(caso) && !num(caso.monto_acordado) && !num(caso.monto_cobro_asegurado) && "el monto acordado",
   !honorariosCobrados(caso) && !num(caso.monto_cobro_yo) && "tus honorarios",
 ].filter(Boolean);
 

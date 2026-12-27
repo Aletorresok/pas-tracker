@@ -151,6 +151,7 @@
 *   **Hoy → Para hacer:** desde el día de la fecha de pago, la fila del caso en Esperando pago muestra "Preguntarle al cliente" (WhatsApp) y "Reclamar el pago" (Gmail en la compu, app de mail en el celular). También aparecen si lo que está para hoy o atrasado es la acción "Controlar que … pague", que tapa el aviso. Nada se manda ni se anota solo.
 *   **El mail** (`utils/reclamoPago.js`) reclama capital y honorarios (solo capital si los honorarios ya se cobraron), con fecha de pago, siniestro y montos del caso. No cita normas, intereses ni plazos. Si falta un dato, la fila lo dice.
 *   **Destinatarios:** quien lleva el siniestro (contacto del caso) y Facturación / pagos de la compañía; si no hay, el mail general; si no, Siniestros. Sin ninguno, se abre sin destinatario y ofrece cargarlo.
+*   **Solo honorarios:** si el cliente ya cobró y los honorarios están facturados sin cobrar, la fila muestra "Reclamar mis honorarios", con un mail solo por eso. El aviso "Honorarios facturados sin cobrar" sigue venciendo a los 30 días de la factura o del pago.
 *   Sin SQL. Componente `dashboard/PagoVencido.jsx`.
 
 ### 2026-12-27 — Lista de la tarde: marcar qué contestó cada PAS (rama `claude/project-thread-kjwimx`)

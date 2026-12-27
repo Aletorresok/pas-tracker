@@ -4,7 +4,7 @@ import { itemsCaso, itemsExpediente } from "../../utils/menus.js";
 import { describirPendiente } from "../expediente/ChipPendiente.jsx";
 import { cuandoCorto } from "../ui/FilaAsunto.jsx";
 import { useDirectorio } from "../../utils/companias.js";
-import { pagoVencido, useContactosDeCasos } from "../../utils/reclamoPago.js";
+import { hayPagoQueReclamar, useContactosDeCasos } from "../../utils/reclamoPago.js";
 import Icono from "../ui/Icono.jsx";
 import Ilustracion from "../ui/Ilustracion.jsx";
 import TarjetaCaso from "./TarjetaCaso.jsx";
@@ -64,8 +64,8 @@ export default function ParaHacer({ tareas, cal, margenes, filtro, onAbrir, onHe
   }, []);
   const hoy = fechaLocalISO();
   const grupos = useMemo(() => agruparPorCaso(tareas), [tareas]);
-  // Mails para "Reclamar el pago": contacto de cada caso con el pago vencido y directorio de compañías
-  const contactos = useContactosDeCasos(useMemo(() => grupos.filter(g => pagoVencido(g.caso)).map(g => g.caso.id).sort(), [grupos]));
+  // Mails para reclamar pagos y honorarios: contacto de cada caso con algo vencido y directorio de compañías
+  const contactos = useContactosDeCasos(useMemo(() => grupos.filter(g => hayPagoQueReclamar(g.caso)).map(g => g.caso.id).sort(), [grupos]));
   const directorio = useDirectorio();
   const finSemana = sumarDias(hoy, 7);
   const paraHoy = grupos.filter(g => g.vence === hoy);

@@ -5,7 +5,7 @@ import Boton from "../ui/Boton.jsx";
 import Icono from "../ui/Icono.jsx";
 import { linkWhatsApp } from "../../utils/mensajes.js";
 import { accionSugerida, pideNovedades } from "../../utils/flujoEstados.js";
-import { pagoVencido } from "../../utils/reclamoPago.js";
+import { hayPagoQueReclamar } from "../../utils/reclamoPago.js";
 import PagoVencido from "./PagoVencido.jsx";
 import FilaAsunto, { cuandoCorto, caratulaCorta } from "../ui/FilaAsunto.jsx";
 
@@ -33,7 +33,8 @@ function ChipsPlazo({ valor, onElegir }) {
 // cuánto y cuándo; Posponer, Reiteré hoy y WhatsApp aparecen en la fila elegida.
 // El tilde marca "Hecho" (la acción va a la bitácora y se carga la próxima) y "Posponer" corre el plazo de la próxima acción;
 // con expediente, solo si tiene próxima acción. Tocar la fila abre la ficha; click derecho, el menú del caso.
-// Con la fecha de pago cumplida (y la fila en Para hoy o Atrasados), abajo van "Preguntarle al cliente" y "Reclamar el pago".
+// Con la fecha de pago cumplida (y la fila en Para hoy o Atrasados), abajo van "Preguntarle al cliente" y "Reclamar el pago"
+// (o "Reclamar mis honorarios", si el cliente ya cobró).
 export default function TarjetaCaso({ grupo, margenes, contactos, directorio, cuando, tipos, menu, onAbrir, onHecho, onPosponer, onReiterar }) {
   const [modo, setModo] = useState(null); // null | "hecho" | "posponer"
   const [nueva, setNueva] = useState("");
@@ -132,7 +133,7 @@ export default function TarjetaCaso({ grupo, margenes, contactos, directorio, cu
         {wa && <a className="ft-btn wa" href={wa} target="_blank" rel="noreferrer" aria-label={`Escribir por WhatsApp a ${nombrePropio(caso.asegurado)}`} title="WhatsApp"><Icono nombre="mensaje" size={16} /></a>}
       </> : null}>
 
-      {grupo.vence && grupo.vence <= fechaLocalISO() && pagoVencido(caso) && <PagoVencido caso={caso} contactos={contactos} directorio={directorio} />}
+      {grupo.vence && grupo.vence <= fechaLocalISO() && hayPagoQueReclamar(caso) && <PagoVencido caso={caso} contactos={contactos} directorio={directorio} />}
 
       {modo === "hecho" && (
         <div className="ft-form" {...aislar}>
