@@ -147,6 +147,11 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Buscar la carpeta del caso en Google Drive (rama `claude/project-thread-ih3ulm`)
+*   **Ficha → Documentos** (botón "Buscar en Drive") y **menú del caso** ("Buscar carpeta en Drive"): abren la búsqueda de Drive con el nombre del asegurado, solo carpetas. Sirve en la compu y en el celular, con la cuenta de Google del estudio.
+*   Es una búsqueda y no un enlace a la carpeta: no se guarda ningún enlace ni hace falta permiso de Google. `linkBuscarEnDrive` en `utils/carpeta.js`. Sin SQL.
+*   **Sin probar:** cómo responde la app de Drive en el celular. Si no respeta la búsqueda, la alternativa es guardar el enlace de cada carpeta en una tabla que lea solo el administrador.
+
 ### 2026-12-27 — Pago vencido: preguntarle al cliente y reclamar con el mail armado (rama `claude/project-thread-q7wz18`)
 *   **Hoy → Para hacer:** desde el día de la fecha de pago, la fila del caso en Esperando pago muestra "Preguntarle al cliente" (WhatsApp) y "Reclamar el pago" (Gmail en la compu, app de mail en el celular). También aparecen si lo que está para hoy o atrasado es la acción "Controlar que … pague", que tapa el aviso. Nada se manda ni se anota solo.
 *   **El mail** (`utils/reclamoPago.js`) reclama capital y honorarios (solo capital si los honorarios ya se cobraron), con fecha de pago, siniestro y montos del caso. No cita normas, intereses ni plazos. Si falta un dato, la fila lo dice.

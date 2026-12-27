@@ -109,6 +109,13 @@ export function mensajeErrorCarpeta(e) {
 export const AVISO_SELECTOR_CANCELADO =
   "No se eligió ninguna carpeta. Si la elegiste y aceptaste, Chrome no dio permiso: tocá el candado de la barra de direcciones → Configuración del sitio → \"Edición de archivos\" y poné Preguntar o Permitir.";
 
+// Búsqueda en Google Drive de la carpeta del caso, por el nombre del asegurado (la carpeta de los casos se sincroniza con
+// Drive). Abre la búsqueda y no la carpeta: así no hay que guardar enlaces. Solo la ve quien entra con la cuenta del estudio.
+export function linkBuscarEnDrive(asegurado) {
+  const nombre = String(asegurado || "").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  return nombre ? `https://drive.google.com/drive/search?q=${encodeURIComponent(`${nombre} type:folder`)}` : null;
+}
+
 // Crea la carpeta del caso dentro de la que elija el usuario. null si cancela el selector.
 export async function crearCarpetaCaso({ asegurado, compania, fechaSiniestro }) {
   const fecha = String(fechaSiniestro || "").slice(0, 10);

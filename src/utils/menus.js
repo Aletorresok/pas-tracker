@@ -6,6 +6,7 @@ import { primerNombre } from "./formatters.js";
 import { abrirCompania } from "./companiaAbierta.js";
 import { cuitValido, soloDigitos, textoParaEscrito } from "./companias.js";
 import { linkFicha } from "./enlaces.js";
+import { linkBuscarEnDrive } from "./carpeta.js";
 import { abrirEscritos } from "./escritoAbierto.js";
 import { linkPortal, nombrePortal } from "./novedadesJudiciales.js";
 
@@ -29,6 +30,7 @@ export function itemsCaso(c, { abrir, resumen, eliminar, mover, extra = [] } = {
     resumen && { label: resumen.label, onClick: resumen.onClick },
     ...extra,
     c.id && { label: "Generar escrito…", onClick: () => abrirEscritos({ caso: c, pasId: c._pasId ?? c.pas_id }) },
+    linkBuscarEnDrive(c.asegurado) && { label: "Buscar carpeta en Drive", onClick: () => abrirLink(linkBuscarEnDrive(c.asegurado)) },
     c.compania_aseguradora && { label: `Ver compañía (${c.compania_aseguradora})`, onClick: () => abrirCompania(c.compania_aseguradora) },
     whatsapp(tel, c.asegurado, "WhatsApp al cliente"),
     ...moverA(c.estado, mover?.estados || [], mover && (estado => mover.onMover(c, estado))),
