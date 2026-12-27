@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase.js";
 import { subirArchivosYNotificar } from "../../utils/portalStorageUtils.js";
 import { listaCompanias } from "../../utils/companias.js";
+import { nuevoId } from "../../utils/comprobantes.js";
 import { linkWhatsApp, linkVistaCliente, clientePuedeEntrar, FIRMA } from "../../utils/mensajes.js";
 import { primerNombre, fechaLocalISO, nombrePropio, normalizarPatente } from "../../utils/formatters.js";
 import { estadoInfo } from "../../constants.js";
@@ -59,6 +60,7 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
     setError("");
 
     const nuevoCaso = {
+      id: nuevoId(),
       pas_id: pasId,
       asegurado: nombrePropio(form.asegurado.trim()),
       telefono_asegurado: form.telefono.trim(),
@@ -71,8 +73,9 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
       fecha_derivacion: fechaLocalISO(),
       caso_id: Date.now(),
     };
-    const { data, error: dbError } = await supabase.from("pas_casos").insert([nuevoCaso]).select().single();
-    if (dbError || !data) {
+    // Sin .select(): el PAS puede cargar casos pero no leer la tabla (SQL 52), por eso el id se genera acá
+    const { error: dbError } = await supabase.from("pas_casos").insert([nuevoCaso]);
+    if (dbError) {
       console.error("[derivar] no se guardó el caso:", dbError);
       setError("No se pudo derivar el caso: no se guardó nada. Revisá la conexión y probá de nuevo (lo que cargaste queda guardado).");
       setEnviando(false);
@@ -82,15 +85,15 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
     // El caso ya está: los archivos y el aviso no lo pueden deshacer
     let fallidos = [];
     try {
-      const r = await subirArchivosYNotificar({ pasId, casoId: data.id, pasNombre, casoData: form, archivos });
+      const r = await subirArchivosYNotificar({ pasId, casoId: nuevoCaso.id, pasNombre, casoData: form, archivos });
       fallidos = r.fallidos;
     } catch (err) {
       console.error("[derivar] archivos:", err);
       fallidos = archivos.map(f => f.name);
     }
     borrarBorrador();
-    onCasoCreado?.(data);
-    setListo({ caso: data, fallidos });
+    onCasoCreado?.(nuevoCaso);
+    setListo({ caso: nuevoCaso, fallidos });
     setEnviando(false);
   };
 

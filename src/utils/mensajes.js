@@ -42,6 +42,8 @@ const comoMandarDocs = c => clientePuedeEntrar(c)
 const nombreCliente = (c) => primerNombre(c.asegurado || "");
 const primerNombreProductor = (n) => `${primerNombre(n)}, tu productor de seguros,`;
 const cia = (c) => c.compania_aseguradora || "la compañía";
+// "14/12"; si no es de este año, con el año ("14/12/25")
+const diaMes = (iso) => fmtDate(iso).slice(0, String(iso).startsWith(String(new Date().getFullYear())) ? 5 : undefined);
 const monto = (v) => (Number(v) > 0 ? fmtMoney(Number(v)) : "");
 
 // Plantillas para el cliente. `cuerpo` es lo que puede quedar como "Mensaje del estudio" en el portal.
@@ -49,7 +51,9 @@ export const PLANTILLAS_CLIENTE = [
   {
     k: "primer_contacto", l: "Primer contacto",
     cuerpo: (c) => `Recibimos tu caso y nos vamos a encargar del reclamo ante ${cia(c)}.`,
-    texto: (c, x) => `Hola ${nombreCliente(c)}, ¿cómo estás? Soy el ${FIRMA}, abogado. ${x.pasNombre ? `${primerNombreProductor(x.pasNombre)} me pasó tu caso` : "Me pasaron tu caso"} por el siniestro${c.patente ? ` del vehículo ${c.patente}` : ""} y me voy a encargar del reclamo ante ${cia(c)}.\n\nPara arrancar necesito: ${DOCS_PEDIDOS}. ${comoMandarDocs(c)}\n\nCualquier duda, escribime por acá.`,
+    // Solo se presenta y busca la llamada: los documentos se piden después, con "Pedir documentación".
+    // Si falta el productor, la fecha o la compañía, la frase se arma sin ese dato.
+    texto: (c, x) => `Hola, ¿cómo estás? Soy Alexis Torres Gaveglio, abogado. ${x.pasNombre ? `${primerNombreProductor(x.pasNombre)} me pasó tu caso` : "Me pasaron tu caso"} por el siniestro${c.fecha_siniestro ? ` del ${diaMes(c.fecha_siniestro)}` : ""} y me voy a encargar del reclamo${c.compania_aseguradora ? ` ante ${c.compania_aseguradora}` : ""}.\n\nMe gustaría que agendemos una llamada para que me cuentes cómo fue el siniestro y explicarte cómo sigue el reclamo. ¿Te queda bien que hablemos hoy? Si no, decime qué día y horario te viene mejor.`,
   },
   {
     k: "documentacion", l: "Pedir documentación",

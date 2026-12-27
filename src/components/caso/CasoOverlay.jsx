@@ -14,9 +14,9 @@ export default function CasoOverlay({ ficha, setFicha, caso = ficha?.caso, pasId
   const { companias, agregarCompania } = useCompanias(casos);
 
   // Si había otra ficha abierta desde otro lado, se cierra (guarda sola lo que tuviera sin guardar)
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  useEffect(() => ocuparFicha(() => onCloseRef.current()), []);
+  const ultimo = useRef(null);
+  ultimo.current = { id: caso?.id, onClose };
+  useEffect(() => ocuparFicha(() => ultimo.current.id, () => ultimo.current.onClose()), []);
 
   // Abrir un caso nuevo del portal lo saca de la bandeja "Nuevos del portal"
   useEffect(() => {
