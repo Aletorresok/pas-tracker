@@ -147,6 +147,9 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — "Deshacer" también devuelve los datos del cobro (rama `claude/deshacer-cobrado`)
+*   En la ficha, "Deshacer" después de pasar a Cobrado volvía la etapa pero dejaba la fecha de cobro y el monto que cargó el diálogo: la indemnización seguía como pagada. Ahora vuelve a lo que había antes (`deshacer.previos` en `CasoUnificado.jsx`). No corrige los casos que ya quedaron así.
+
 ### 2026-12-27 — Pago vencido: preguntarle al cliente y reclamar con el mail armado (rama `claude/project-thread-q7wz18`)
 *   **Hoy → Para hacer:** desde el día de la fecha de pago, la fila del caso en Esperando pago muestra "Preguntarle al cliente" (WhatsApp) y "Reclamar el pago" (Gmail en la compu, app de mail en el celular). También aparecen si lo que está para hoy o atrasado es la acción "Controlar que … pague", que tapa el aviso. Nada se manda ni se anota solo.
 *   **El mail** (`utils/reclamoPago.js`) reclama capital y honorarios (solo capital si los honorarios ya se cobraron), con fecha de pago, siniestro y montos del caso. No cita normas, intereses ni plazos. Si falta un dato, la fila lo dice.
