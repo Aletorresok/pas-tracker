@@ -147,6 +147,10 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Portal del PAS: tampoco lee el seguimiento ni las notas de audiencias (SQL 53 y 54)
+*   El PAS podía leer en la base su fila entera de `pas_lista` (contacto, respuesta, seguimiento, prioridad) y de `pas_eventos` (notas, lugar, link). Ahora el portal pide `mi_ficha_portal()` (solo el nombre) y `eventos_portal()` (caso, tipo y fecha de las próximas mediaciones y audiencias). En pantalla no cambia nada.
+*   **Orden: SQL 53 → publicar la app → SQL 54** (borra los permisos `pas_ve_su_ficha` y `pas_ve_eventos`; control: en esas dos tablas solo queda `admin_todo`).
+
 ### 2026-12-27 — Una sola ficha de caso abierta y CUIT sin guiones al copiar (rama `claude/project-thread-ed8dwd`)
 *   **Ficha del caso:** al abrir un caso desde el buscador, una compañía o un link con otra ficha abierta, se superponían (la nueva quedaba atrás). Ahora queda solo la última: `utils/fichaAbierta.js`, que usa `CasoOverlay.jsx`. La anterior guarda sola lo pendiente al cerrarse. Si es el mismo caso, queda la que ya estaba.
 *   **CUIT de compañías:** se copia solo con números (lista, ficha y click derecho) para pegarlo al facturar. En pantalla y en "Copiar para escrito" sigue con guiones.
@@ -156,7 +160,7 @@
 *   `comision_por_pagar` se calcula en la base (mismo criterio que `comisionPorPagar`), así no viajan las fechas ni el estado de los honorarios. La comisión del PAS se sigue viendo igual.
 *   Los permisos de movimientos y agenda del PAS pasan por `mis_casos()`. Al derivar un caso, el id se genera en el navegador (el PAS puede cargar, no leer la tabla).
 *   Se sacó `useRealtimeCasos`: la publicación de tiempo real de Supabase no tiene ninguna tabla (visto el 27/12), así que no hacía nada.
-*   **Orden: SQL 51 → publicar la app → SQL 52** (borra el permiso `pas_ve_sus_casos`). SQL 51 ✅ ejecutado en producción el 2026-12-27; el 52, apenas se publique la app (control: no tiene que existir el permiso `pas_ve_sus_casos`).
+*   **Orden: SQL 51 → publicar la app → SQL 52** (borra el permiso `pas_ve_sus_casos`). ✅ **Los dos ejecutados en producción el 2026-12-27.**
 
 ### 2026-12-27 — Primer contacto con el cliente: presentarse y coordinar una llamada (rama `claude/project-thread-m3uxa8`)
 *   Plantilla "Primer contacto" (`utils/mensajes.js`) con el texto que usa Alexis: quién es, qué PAS pasó el caso, fecha del siniestro (día/mes; con año si no es del año en curso) y compañía, y propone hablar hoy. Si falta un dato, la frase se arma sin él.
