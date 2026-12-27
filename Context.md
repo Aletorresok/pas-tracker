@@ -147,6 +147,10 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Primer contacto con el cliente: presentarse y coordinar una llamada (rama `claude/project-thread-m3uxa8`)
+*   Plantilla "Primer contacto" (`utils/mensajes.js`) con el texto que usa Alexis: quién es, qué PAS pasó el caso, fecha del siniestro (día/mes; con año si no es del año en curso) y compañía, y propone hablar hoy. Si falta un dato, la frase se arma sin él.
+*   Ya no pide documentos ni trae el link a la vista del cliente: eso queda en "Pedir documentación". Se ajustó el texto del aviso "Presentate al cliente" (`ResumenCaso.jsx`).
+
 ### 2026-12-05 — Ficha: pasar al caso anterior / siguiente (rama `deslizar-fichas`, sale de `celular`)
 *   **Flechas "‹ 2 de 5 ›"** en el encabezado de la ficha del caso, **Alt + ← / →** en la compu (fuera de los campos; frena el "atrás" del navegador) y **deslizar** en el celular (más de 80 px, con una pista al costado que dice a qué caso pasa). Lógica en `caso/NavegarCasos.jsx`; `CasoOverlay` arma anterior / siguiente desde `ficha.lista` y toma el caso fresco de `casos`.
 *   El orden es el de la lista desde la que se abrió, **tomado al abrir** (si un caso cambia de etapa o sale de Para hacer, el recorrido no se corre). Antes de pasar, guarda lo pendiente; el otro caso abre en la **misma pestaña** y entra desde el lado hacia el que se deslizó. En Casos PAS la fila marcada acompaña y queda a la vista.
