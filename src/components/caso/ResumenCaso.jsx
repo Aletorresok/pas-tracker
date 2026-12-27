@@ -20,7 +20,7 @@ export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro,
   // Presentarse al cliente apenas llega el caso: el mensaje busca coordinar una llamada
   const faltaPresentarse = !formData.fecha_contacto_asegurado && ["doc_pendiente", "iniciado"].includes(formData.estado);
   const alEnviarWhatsApp = ({ para, plantilla }) => {
-    if (para === "cliente" && plantilla === "primer_contacto" && !formData.fecha_contacto_asegurado) onChange("fecha_contacto_asegurado", fechaLocalISO());
+    if (para === "cliente" && ["primer_contacto", "post_llamada"].includes(plantilla) && !formData.fecha_contacto_asegurado) onChange("fecha_contacto_asegurado", fechaLocalISO());
   };
   const tieneDni = /\d{3}/.test(String(formData.dni_asegurado || "").replace(/\D/g, ""));
   const copiarLink = async () => {
@@ -117,7 +117,7 @@ export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro,
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-      <AgendaCaso casoId={casoId} caso={{ ...formData, nro_siniestro: nroSiniestro }} onChange={onChange} Th={Th} />
+      <AgendaCaso casoId={casoId} caso={{ ...formData, nro_siniestro: nroSiniestro, tercero_contacto }} pasNombre={pasNombre} pasTelefono={pasTelefono} onChange={onChange} onEnviado={alEnviarWhatsApp} Th={Th} />
       <ContactoCompania casoId={casoId} compania={formData.compania_aseguradora} Th={Th} />
       <HiloGmail formData={formData} onChange={onChange} Th={Th} />
 

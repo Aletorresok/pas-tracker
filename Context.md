@@ -155,6 +155,13 @@
 ### 2026-12-27 — "Deshacer" también devuelve los datos del cobro (rama `claude/deshacer-cobrado`)
 *   En la ficha, "Deshacer" después de pasar a Cobrado volvía la etapa pero dejaba la fecha de cobro y el monto que cargó el diálogo: la indemnización seguía como pagada. Ahora vuelve a lo que había antes (`deshacer.previos` en `CasoUnificado.jsx`). No corrige los casos que ya quedaron así.
 
+### 2026-12-27 — WhatsApp para después de la llamada (rama `claude/project-thread-i7p9m1`)
+*   **Plantilla "Después de la llamada"** (`post_llamada` en `utils/mensajes.js`), en Avisar por WhatsApp → Al cliente: plazos, quién decide sobre cada ofrecimiento y qué paga el cliente si va a mediación. El plazo de pago sale de la ficha de la compañía; si no está, dice unos 30 días. Sin montos: cambian según la jurisdicción.
+*   **Solo hasta Reclamado** (campo `si`, `plantillasCliente(c)`): con un ofrecimiento en la mesa esos plazos ya no corresponden.
+*   **Ficha → Resumen → Agenda:** pasada la hora de una llamada, "Mandarle lo hablado" abre el mensaje armado. Lo manda Alexis; nada sale solo.
+*   **No se ofrece como "Mensaje del estudio"**, porque nombra costos y ese campo lo lee también el PAS.
+*   Mandarlo anota la fecha de contacto con el asegurado si faltaba, igual que "Primer contacto". Sin SQL.
+
 ### 2026-12-27 — Pago vencido: preguntarle al cliente y reclamar con el mail armado (rama `claude/project-thread-q7wz18`)
 *   **Hoy → Para hacer:** desde el día de la fecha de pago, la fila del caso en Esperando pago muestra "Preguntarle al cliente" (WhatsApp) y "Reclamar el pago" (Gmail en la compu, app de mail en el celular). También aparecen si lo que está para hoy o atrasado es la acción "Controlar que … pague", que tapa el aviso. Nada se manda ni se anota solo.
 *   **El mail** (`utils/reclamoPago.js`) reclama capital y honorarios (solo capital si los honorarios ya se cobraron), con fecha de pago, siniestro y montos del caso. No cita normas, intereses ni plazos. Si falta un dato, la fila lo dice.
@@ -180,7 +187,7 @@
 *   **Ficha → Resumen → Agenda:** tipo nuevo **Llamada** (30 minutos, sin link ni lugar). Al agendarla se abre Google Calendar con título, horario, teléfono del cliente, patente, siniestro y notas: falta tocar Guardar. Si el navegador bloquea la pestaña, avisa y queda el botón "Google Calendar".
 *   **Editar una llamada no abre Google Calendar**, porque crearía otro evento: si cambia el horario, avisa que hay que cambiarlo también ahí. Los demás tipos siguen igual, con el botón.
 *   **Hoy → Agenda** las muestra. Ni el PAS ni el cliente las ven: `eventos_portal()` y `extras_cliente()` devuelven solo mediación y audiencia, y el movimiento "Se agendó llamada…" queda interno.
-*   Sin SQL. **Falta redesplegar** las funciones `notificar` y `calendario`: hasta entonces el aviso de las 9 dice "Evento" en vez de "Llamada".
+*   Sin SQL. Funciones `notificar` y `calendario` ya redesplegadas (27/12).
 *   Si algún día se activa el calendario suscribible con eventos, las llamadas guardadas en Google aparecerían dos veces.
 
 ### 2026-12-27 — Lista de la tarde: marcar qué contestó cada PAS (rama `claude/project-thread-kjwimx`)
