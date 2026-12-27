@@ -100,6 +100,7 @@ export async function borrarContactoCia(id) {
 }
 
 // ── CUIT ─────────────────────────────────────────────────────────
+// Sin guiones: así se copia el CUIT, porque el sitio para facturar no los acepta (en pantalla y en escritos va con guiones)
 export const soloDigitos = v => String(v || "").replace(/\D/g, "");
 export const formatearCuit = v => {
   const d = soloDigitos(v);

@@ -147,6 +147,10 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Una sola ficha de caso abierta y CUIT sin guiones al copiar (rama `claude/project-thread-ed8dwd`)
+*   **Ficha del caso:** al abrir un caso desde el buscador, una compañía o un link con otra ficha abierta, se superponían (la nueva quedaba atrás). Ahora queda solo la última: `utils/fichaAbierta.js`, que usa `CasoOverlay.jsx`. La anterior guarda sola lo pendiente al cerrarse. Si es el mismo caso, queda la que ya estaba.
+*   **CUIT de compañías:** se copia solo con números (lista, ficha y click derecho) para pegarlo al facturar. En pantalla y en "Copiar para escrito" sigue con guiones.
+
 ### 2026-12-27 — Portal del PAS: ya no recibe honorarios ni próxima acción (SQL 51 y 52)
 *   El portal pedía la fila entera de `pas_casos`: no mostraba honorarios, próxima acción ni notas, pero llegaban al navegador. Ahora pide `casos_portal()` (SQL 51), que devuelve solo la lista de datos que el PAS puede ver. **Para mostrar un dato nuevo en el portal hay que sumarlo a esa función.**
 *   `comision_por_pagar` se calcula en la base (mismo criterio que `comisionPorPagar`), así no viajan las fechas ni el estado de los honorarios. La comisión del PAS se sigue viendo igual.

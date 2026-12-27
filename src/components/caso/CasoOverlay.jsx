@@ -1,7 +1,8 @@
 import CasoDetalle from "../../CasoUnificado.jsx";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useCompanias } from "./CompaniaSelector.jsx";
 import { marcarRevisado } from "../../utils/storage.js";
+import { ocuparFicha } from "../../utils/fichaAbierta.js";
 
 // Abre la ficha de un caso como panel al costado de cualquier pantalla (la lista de atrás sigue a la vista). La ficha ya guarda su caso en Supabase;
 // acá solo se refleja el cambio en memoria (sin volver a guardar todos los casos).
@@ -11,6 +12,11 @@ export default function CasoOverlay({ ficha, setFicha, caso = ficha?.caso, pasId
   onCambio = setFicha && (updated => setFicha(f => (f?.caso?.id === updated.id ? { ...f, caso: { ...updated, _pasId: f.pasId } } : f))), onClose = () => setFicha(null),
   casos, todosLosPas, onCasoLocal, onEliminarCaso, darkMode }) {
   const { companias, agregarCompania } = useCompanias(casos);
+
+  // Si había otra ficha abierta desde otro lado, se cierra (guarda sola lo que tuviera sin guardar)
+  const ultimo = useRef(null);
+  ultimo.current = { id: caso?.id, onClose };
+  useEffect(() => ocuparFicha(() => ultimo.current.id, () => ultimo.current.onClose()), []);
 
   // Abrir un caso nuevo del portal lo saca de la bandeja "Nuevos del portal"
   useEffect(() => {
