@@ -5,6 +5,7 @@ import { fechasAlCambiarEstado, textoCambioEstado, accionAlCambiarEstado, ESTADO
 import { registrarAccion } from "../../utils/storage.js";
 import { cargarCompania, aceptarUltimaPendiente } from "../../utils/ofertas.js";
 import { useMargenes } from "../../utils/margenes.js";
+import { avisoDeCobro } from "../../utils/mensajes.js";
 import { useCalendarioJudicial } from "../../hooks/useCalendarioJudicial.js";
 import SugerenciaEstado from "../caso/SugerenciaEstado.jsx";
 import AvisarWhatsApp from "../caso/AvisarWhatsApp.jsx";
@@ -17,7 +18,7 @@ import DialogoEtapa from "../caso/DialogoEtapa.jsx";
 export function useMoverCaso({ todosLosPas, onCasoLocal }) {
   const margenes = useMargenes();
   const cal = useCalendarioJudicial();
-  const [sugerencia, setSugerencia] = useState(null); // { caso, estado, accion, cargada, reemplaza, avisar }
+  const [sugerencia, setSugerencia] = useState(null); // { caso, estado, accion, cargada, reemplaza, avisar, cobro }
   const [dialogo, setDialogo] = useState(null); // { caso, estado, plazoCompania }
   const [error, setError] = useState("");
 
@@ -45,8 +46,9 @@ export function useMoverCaso({ todosLosPas, onCasoLocal }) {
     registrarAccion(caso.id, textoCambioEstado(caso.estado, estado, nota), { visiblePas: true });
     // La última oferta sin responder queda aceptada y, si no hay monto acordado, es ese
     if (estado === "esperando_pago") aceptarUltimaPendiente(caso.id).then(o => o && !Number(actualizado.monto_acordado) && guardar(actualizado, { monto_acordado: o.monto }));
-    const avisar = ESTADOS_CON_AVISO.includes(estado);
-    setSugerencia(sugerida.accion || avisar ? { caso: actualizado, estado, ...sugerida, avisar } : null);
+    const cobro = estado === "cobrado" ? avisoDeCobro(caso, actualizado) : null;
+    const avisar = !!cobro || ESTADOS_CON_AVISO.includes(estado);
+    setSugerencia(sugerida.accion || avisar ? { caso: actualizado, estado, ...sugerida, avisar, cobro } : null);
   };
 
   const mover = async (caso, estado) => {
@@ -75,7 +77,7 @@ export function useMoverCaso({ todosLosPas, onCasoLocal }) {
                 if (act) setSugerencia(s => (s?.avisar ? { ...s, caso: act, accion: null } : null));
               }}
               onQuitarAccion={async () => { if (await guardar(sugerencia.caso, { proxima_accion: null, proxima_accion_vence: null })) setSugerencia(null); }}
-              avisoWhatsApp={<AvisarWhatsApp key={sugerencia.caso.id + sugerencia.estado} abiertoInicial caso={sugerencia.caso}
+              avisoWhatsApp={<AvisarWhatsApp key={sugerencia.caso.id + sugerencia.estado} abiertoInicial paraInicial={sugerencia.cobro?.para} plantillaInicial={sugerencia.cobro?.plantilla} caso={sugerencia.caso}
                 pasNombre={pasDe(sugerencia.caso)?.nombre || sugerencia.caso._pasNombre || ""} pasTelefono={(pasDe(sugerencia.caso)?.telefonos || [])[0] || ""}
                 onTelefonoCliente={v => guardar(sugerencia.caso, { telefono_asegurado: v }).then(act => act && setSugerencia(s => ({ ...s, caso: act })))}
                 onUsarComoMensaje={t => guardar(sugerencia.caso, { mensaje_cliente: t }).then(act => act && setSugerencia(s => ({ ...s, caso: act })))} />} />

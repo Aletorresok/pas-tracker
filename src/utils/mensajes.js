@@ -1,6 +1,7 @@
 // Plantillas de WhatsApp para el cliente y el PAS, completadas con los datos del caso.
 import { fmtMoney, fmtDate, primerNombre } from "./formatters.js";
 import { requeridosDe, pedidoTipo, etiquetaTipo, enLista } from "./documentacion.js";
+import { indemnizacionPagada, honorariosCobrados, comisionPagada } from "./metricas.js";
 
 export const FIRMA = "Dr. Alexis Torres Gaveglio";
 // WhatsApp del estudio: adonde escriben los PAS con "Consultar al estudio"
@@ -83,8 +84,8 @@ export const PLANTILLAS_CLIENTE = [
     cuerpo: (c) => `Cerramos el acuerdo con ${cia(c)}. El pago está previsto ${c.fecha_pago ? `para el ${fmtDate(c.fecha_pago)}` : "para los próximos días"}; te avisamos cuando se acredite.`,
   },
   {
-    k: "cobrado", l: "Pago acreditado",
-    cuerpo: (c) => `¡Buenas noticias! ${cia(c)} ya pagó${monto(c.monto_cobro_asegurado) ? `: te corresponden ${monto(c.monto_cobro_asegurado)}` : ""}. Coordinemos para liquidarte.`,
+    k: "cobrado", l: "Pago acreditado", // cierre: el cliente cobra directo en su cuenta, no hay nada que liquidarle
+    cuerpo: (c) => `Me alegro de que ya hayas cobrado el reclamo ante ${cia(c)}. Espero que te haya servido. Cualquier cosa que surja, quedo a tu disposición.`,
   },
   {
     k: "seguimiento", l: "Link para seguir el caso",
@@ -105,6 +106,12 @@ const NOVEDAD_POR_ESTADO = {
   desistido: "lo cerramos sin reclamo.",
 };
 
+// Comisión del PAS en este caso. A un PAS que no tiene no se le menciona nunca: de acá dependen todos los textos que la nombran.
+const conComision = c => Number(c.monto_comision_pas) > 0 && c.estado !== "desistido";
+const clienteCobro = c => indemnizacionPagada(c) && c.estado !== "desistido";
+const deQuien = c => `${c.asegurado || "tu asegurado"}${c.patente ? ` (${c.patente})` : ""}`;
+
+// `si`: la plantilla se ofrece solo cuando corresponde (sin `si`, siempre)
 export const PLANTILLAS_PAS = [
   {
     k: "documentacion", l: "Pedir documentación",
@@ -125,10 +132,38 @@ export const PLANTILLAS_PAS = [
       return `Hola ${primerNombre(x.pasNombre)}, te cuento cómo va el caso de ${c.asegurado || "tu asegurado"}: ${txt}`;
     },
   },
+  {
+    k: "cobro_cliente", l: "Cobró el cliente", si: clienteCobro,
+    texto: (c, x) => `Hola ${primerNombre(x.pasNombre)}, ¿cómo estás? Te cuento que ${cia(c)} ya le pagó a ${deQuien(c)}.${conComision(c) && !honorariosCobrados(c) ? " Cuando cobre yo, te paso tu comisión." : ""} ¡Gracias por la confianza!`,
+  },
+  {
+    k: "comision", l: "Transferencia de la comisión", si: c => conComision(c) && honorariosCobrados(c),
+    texto: (c, x) => `Hola ${primerNombre(x.pasNombre)}, ¿cómo estás? Ya cobré el caso de ${deQuien(c)}. ${comisionPagada(c) ? "Te transferí" : "Te estoy transfiriendo"} tu comisión: ${monto(c.monto_comision_pas)}. ¡Gracias por la confianza!`,
+  },
+  {
+    k: "pedir_cbu", l: "Pedirle el CBU", si: c => conComision(c) && honorariosCobrados(c) && !comisionPagada(c),
+    texto: (c, x) => `Hola ${primerNombre(x.pasNombre)}, ¿cómo estás? Ya cobré el caso de ${deQuien(c)}. ¿Me pasás tu CBU o alias así te transfiero tu comisión de ${monto(c.monto_comision_pas)}? ¡Gracias por la confianza!`,
+  },
 ];
+export const plantillasPas = c => PLANTILLAS_PAS.filter(p => !p.si || p.si(c));
+
+// Plantilla sugerida para el PAS: la transferencia si le debés la comisión, el cierre si ya cobró el cliente o cómo va el caso
+export function plantillaSugeridaPas(c) {
+  if (conComision(c) && honorariosCobrados(c) && !comisionPagada(c)) return "comision";
+  return clienteCobro(c) ? "cobro_cliente" : "novedad";
+}
+
+// Qué aviso ofrecer cuando se anota un cobro: { para, plantilla } o null.
+// Cobró el cliente → su mensaje de cierre y, con un toque más, al PAS. Cobraste vos → al PAS, solo si tiene comisión.
+export function avisoDeCobro(antes, despues) {
+  if (!indemnizacionPagada(antes) && indemnizacionPagada(despues)) return { para: "cliente", plantilla: "cobrado" };
+  if (!honorariosCobrados(antes) && honorariosCobrados(despues) && conComision(despues) && !comisionPagada(despues)) return { para: "pas", plantilla: "comision" };
+  return null;
+}
 
 // Plantilla sugerida según el estado del caso
 export function plantillaSugerida(c) {
+  if (clienteCobro(c)) return "cobrado"; // también si faltan tus honorarios y el caso sigue en Esperando pago
   switch (c.estado) {
     case "doc_pendiente": return c.fecha_contacto_asegurado ? "documentacion" : "primer_contacto";
     case "iniciado": return c.fecha_contacto_asegurado ? "documentacion" : "primer_contacto";

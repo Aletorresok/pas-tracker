@@ -3,6 +3,7 @@ import { indemnizacionPagada, honorariosCobrados, tieneHonorarios } from "../../
 import Icono from "../ui/Icono.jsx";
 import { useRef, useState } from "react";
 import { registrarPago, abrirComprobanteDePago, ACEPTA } from "../../utils/comprobantes.js";
+import { avisoDeCobro } from "../../utils/mensajes.js";
 
 // Comprobante de la transferencia al PAS (SQL 49): lo ve el PAS en su portal. Si un pago cubre varios casos,
 // conviene cargarlo desde Clientes → el PAS → "Pagos de comisiones".
@@ -42,7 +43,8 @@ const num = v => Number(v) || 0;
 
 // Dos pagos independientes: la indemnización al asegurado y mis honorarios. Cada compañía los paga cuando quiere,
 // así que se tildan por separado (con su fecha). Cuando están los dos, el caso pasa solo a "Cobrado".
-export default function SeccionPagos({ formData, onChange, Th, compacto = false }) {
+// onCobro({ aviso, cambioEstado }): qué mensaje de cierre ofrecer por el cobro que se tildó; onCobro(null) al destildar.
+export default function SeccionPagos({ formData, onChange, onCobro, Th, compacto = false }) {
   const indem = indemnizacionPagada(formData);
   const hon = honorariosCobrados(formData);
   const conHonorarios = tieneHonorarios(formData);
@@ -59,10 +61,14 @@ export default function SeccionPagos({ formData, onChange, Th, compacto = false 
     }
   };
 
+  const avisarCobro = (tildado, cambios, completo) =>
+    onCobro?.(tildado ? { aviso: avisoDeCobro(formData, { ...formData, ...cambios }), cambioEstado: completo && formData.estado !== "cobrado" } : null);
+
   const tildarIndemnizacion = () => {
     if (indem) onChange("fecha_cobro", "");
     else onChange("fecha_cobro", fechaLocalISO());
     acomodarEstado(!indem, hon);
+    avisarCobro(!indem, { fecha_cobro: fechaLocalISO() }, hon || !conHonorarios);
   };
   const tildarHonorarios = () => {
     if (hon) {
@@ -73,6 +79,7 @@ export default function SeccionPagos({ formData, onChange, Th, compacto = false 
       onChange("estado_honorarios", "COBRADO");
     }
     acomodarEstado(indem, !hon);
+    avisarCobro(!hon, { fecha_cobro_honorarios: fechaLocalISO() }, indem);
   };
 
   const comision = num(formData.monto_comision_pas);

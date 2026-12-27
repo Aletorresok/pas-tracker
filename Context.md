@@ -147,6 +147,12 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Mensajes de cierre al cliente y al PAS (rama `claude/project-thread-i0aa9d`)
+*   **Cuándo se ofrecen** (`avisoDeCobro` en `utils/mensajes.js`): al tildar "Indemnización pagada al asegurado" o al pasar el caso a Cobrado (ficha, etiqueta de estado, "Mover a"), el cartel de cambio de etapa trae el WhatsApp de cierre al cliente y, después de mandarlo, "Avisarle también al PAS". Al tildar "Mis honorarios cobrados", el aviso al PAS de la transferencia, solo si el caso tiene comisión sin pagar. Nada se manda solo; al destildar, el cartel se va.
+*   **Cliente, "Pago acreditado":** ya no dice "Coordinemos para liquidarte" (cobra directo en su cuenta). No pide reseña: quedó para más adelante.
+*   **PAS, plantillas nuevas** (aparecen solo cuando corresponden, campo `si`): "Cobró el cliente", "Transferencia de la comisión" y "Pedirle el CBU". **La comisión se nombra solo si el caso tiene `monto_comision_pas`**; los textos no hablan de honorarios ("Cuando cobre yo, te paso tu comisión").
+*   Sin SQL.
+
 ### 2026-12-27 — Recordatorios a PAS interesados: 10 días, 30 días y cada 3 meses (rama `claude/project-thread-k6boi4`)
 *   **Hoy → "Volver a escribirles"** (`dashboard/RecordatoriosPAS.jsx`): PAS que dijeron que les interesa y no derivaron ningún caso. "Escribirle" lo deja anotado y abre WhatsApp con el texto escrito; "Saltear" pasa al próximo; en el menú, "No recordarle más". Todo con "Deshacer". Las mismas filas están en Contactos → "Para recordar" (`prospeccion/FilasRecordatorio.jsx`).
 *   **Reglas** (`utils/recordatoriosPas.js`, prueba en `docs/plan-funciones/codigo/recordatoriosPas.test.mjs`): se cuenta desde el día que dijo que le interesa; nunca a menos de 10 días del último contacto. Se corta con dos seguidos sin contestar o si dijo que no. Un "Interesado" nuevo vuelve a empezar. Si pasaron 30 días y nunca se le recordó, va directo el segundo.
