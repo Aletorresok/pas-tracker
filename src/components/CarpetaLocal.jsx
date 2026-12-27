@@ -10,6 +10,8 @@ import {
   AVISO_SELECTOR_CANCELADO,
 } from "../utils/carpeta.js";
 import { recordarCarpeta, carpetaRecordada, olvidarCarpeta } from "../utils/carpetaRecordada.js";
+import { carpetaDelCaso, revisarPronto, useControlDocumentos } from "../utils/controlDocumentos.js";
+import { siguienteNombre } from "../utils/adjuntosPas.js";
 import ArchivoLocalRow from "./carpeta/ArchivoLocalRow.jsx";
 import GestorPDF from "./carpeta/GestorPDF.jsx";
 
@@ -25,12 +27,14 @@ export function CarpetaLocal({ Th, onToast, onPreview, caso, onDirHandleChange, 
 
   const soportado = !!window.showDirectoryPicker;
 
-  // Al abrir el caso, vuelve a vincular la carpeta que se usó la última vez en este navegador
+  // Al abrir el caso, vuelve a vincular la carpeta que se usó la última vez en este navegador. Si no hay, usa la que
+  // encontró el control de documentación adentro de la carpeta de los casos (una sola y segura).
+  const encontrada = useControlDocumentos().porCaso[caso?.id]?.carpetas?.join() || "";
   useEffect(() => {
     if (!soportado || !caso?.id) return;
     let vivo = true;
     (async () => {
-      const handle = await carpetaRecordada(caso.id);
+      const handle = await carpetaRecordada(caso.id) || (dirHandle ? null : await carpetaDelCaso(caso.id));
       if (!handle || !vivo) return;
       const permiso = await handle.queryPermission({ mode: "readwrite" }).catch(() => "denied");
       if (!vivo) return;
@@ -46,7 +50,8 @@ export function CarpetaLocal({ Th, onToast, onPreview, caso, onDirHandleChange, 
       }
     })();
     return () => { vivo = false; };
-  }, [caso?.id, soportado]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [caso?.id, soportado, encontrada]);
 
   // Chrome pide el permiso con un toque; el handle recordado queda vinculado y se relee la carpeta
   const darPermiso = async () => {
@@ -77,7 +82,8 @@ export function CarpetaLocal({ Th, onToast, onPreview, caso, onDirHandleChange, 
       setDirHandle(handle);
       setNombreCarpeta(handle.name);
       setSinPermiso(false);
-      recordarCarpeta(caso?.id, handle);
+      await recordarCarpeta(caso?.id, handle);
+      revisarPronto();
       const lista = await leerArchivosCarpeta(handle, getExtension);
       setArchivos(lista);
     } catch (e) {
@@ -100,7 +106,8 @@ export function CarpetaLocal({ Th, onToast, onPreview, caso, onDirHandleChange, 
       setDirHandle(handle);
       setNombreCarpeta(nombre);
       setSinPermiso(false);
-      recordarCarpeta(caso?.id, handle);
+      await recordarCarpeta(caso?.id, handle);
+      revisarPronto();
       const lista = await leerArchivosCarpeta(handle, getExtension);
       setArchivos(lista);
       onToast({ msg: `Carpeta "${nombre}" creada y vinculada`, type: "success" });
@@ -127,6 +134,7 @@ export function CarpetaLocal({ Th, onToast, onPreview, caso, onDirHandleChange, 
       const lista = await leerArchivosCarpeta(dirHandle, getExtension);
       setArchivos(lista);
       setSinPermiso(false);
+      revisarPronto();
     } catch (e) {
       onToast({ msg: `Error: ${e.message}`, type: "error" });
     }
@@ -137,7 +145,7 @@ export function CarpetaLocal({ Th, onToast, onPreview, caso, onDirHandleChange, 
   useEffect(() => { if (version) recargarCarpeta(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [version]);
 
   const desvincularCarpeta = () => {
-    olvidarCarpeta(caso?.id);
+    Promise.resolve(olvidarCarpeta(caso?.id)).then(() => revisarPronto());
     setSinPermiso(false);
     setDirHandle(null);
     setArchivos([]);
@@ -150,17 +158,13 @@ export function CarpetaLocal({ Th, onToast, onPreview, caso, onDirHandleChange, 
         ? { ...a, nombre: nuevoNombre, ext: getExtension(nuevoNombre), blob }
         : a
     ));
+    revisarPronto();
   };
 
   const handleCategorizar = async (archivo, tipo) => {
-    const pattern = new RegExp(`^${tipo.replace(" ", "\\ ")}_?(\\d+)?\\.[a-z0-9]+$`, "i");
-    const nums = archivos
-      .map(a => { const m = a.nombre.match(pattern); return m && m[1] ? parseInt(m[1], 10) : null; })
-      .filter(n => n !== null);
-    const nextN = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    const nuevoNombre = `${tipo}_${nextN}${archivo.ext}`;
-
     try {
+      // El número sale de la carpeta en este momento: nunca pisa un archivo que haya llegado mientras tanto
+      const nuevoNombre = await siguienteNombre(dirHandle, tipo, archivo.ext);
       await renombrarArchivoLocal(dirHandle, archivo, nuevoNombre);
       handleRenombrado(archivo.nombre, nuevoNombre, archivo.blob);
       onToast({ msg: `${archivo.nombre} → ${nuevoNombre}`, type: "success" });

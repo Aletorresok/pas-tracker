@@ -27,6 +27,12 @@ export async function adjuntosDelCaso(pasId, casoId) {
   return { delCaso: delCaso || [], sueltos: sueltos || [] };
 }
 
+// Tipos de documento que el PAS ya adjuntó a este caso desde el portal (por el nombre del archivo)
+export async function tiposAdjuntos(pasId, casoId) {
+  const lista = pasId && casoId ? await listar(`${pasId}/${casoId}`) : [];
+  return [...new Set((lista || []).map(a => tipoSugerido(a.nombre)).filter(Boolean))];
+}
+
 // Borra de la nube (solo el administrador puede: policy admin_archivos). Devuelve true si salió bien.
 export async function borrarAdjuntos(rutas) {
   if (!rutas.length) return true;

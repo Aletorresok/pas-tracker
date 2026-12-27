@@ -230,7 +230,7 @@ function SubirDocumentacion({ caso, patente, dni, aviso: avisoSesion, extras, on
 const docsFaltantes = extras => {
   if (!extras) return [];
   const enviados = new Set((extras.enviados || []).map(e => e.tipo));
-  return DOCS_CLIENTE.filter(d => d.requerido && !enviados.has(d.tipo) && !extras.tenemos?.[d.tipo]).map(d => d.l.replace(/ \(.*\)/, "").replace(/^./, c => c.toLowerCase()));
+  return DOCS_CLIENTE.filter(d => d.requerido && !enviados.has(d.tipo) && !extras.tenemos?.[d.tipo]).map(d => d.l.replace(/ \(.*\)/, "").replace(/^.(?=[a-zà-ÿ])/, c => c.toLowerCase())); // "DNI" queda como está
 };
 
 // Plazos de referencia por compañía (los mismos de la página pública): se piden una sola vez

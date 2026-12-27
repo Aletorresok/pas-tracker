@@ -147,6 +147,15 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Documentación faltante por caso, mirando la carpeta de la PC (SQL 55)
+*   **Qué hace:** se elige una sola vez la carpeta que contiene las de todos los casos (Hoy → "Falta documentación"). Con la app abierta en la compu, revisa qué archivos hay en la de cada caso en curso: si está el archivo, está el documento, no se tilda nada. Se actualiza sola cuando cambia la carpeta (`FileSystemObserver` si Chrome lo trae; si no, cada minuto y al volver a la ventana).
+*   **Hoy:** `dashboard/DocumentacionHoy.jsx` + `hooks/useDocumentacionPendiente.js`: casos en Documentación pendiente con lo que falta "Al PAS" y "Al cliente", cada uno con su WhatsApp escrito; y casos con ofrecimiento sin constancia de CBU. No vuelve a pedir lo que ya mandaron y está en la nube sin guardar.
+*   **Ficha → Documentos:** `caso/DocumentacionCaso.jsx`: qué hay, qué falta y cuántos archivos quedan sin clasificar. La carpeta del caso se abre sola, sin vincularla.
+*   **No adivina:** los archivos que no se reconocen por el nombre ("WhatsApp Image…") quedan "sin clasificar" hasta que se categorizan una vez; el escrito cuenta solo si está firmado (el PDF que genera la app no cuenta); si la carpeta no calza por nombre **y** fecha del siniestro, la propone para confirmar. Reglas en `utils/documentacion.js`, prueba en `docs/plan-funciones/codigo/documentacion.test.mjs`.
+*   **Celular:** muestra la última revisión con su fecha, desde la tabla `control_documentos` (**SQL 55, correrlo antes de publicar**): solo cantidades por tipo, sin nombres de archivos ni CBU, y solo la lee el administrador. Sin el SQL, en la compu anda igual.
+*   **"Pedir documentación":** al cliente ya no se le piden la denuncia ni el certificado (se le piden al PAS, plantilla nueva); se suman licencia de quien manejaba, fotos de los 4 lados, escrito firmado y constancia de CBU. Nombra solo lo que falta. La vista del cliente pide lo mismo y acepta CBU y escrito firmado.
+*   Categorizar un archivo ya no puede pisar otro que haya llegado mientras tanto. Tipos nuevos: CBU y OTRO.
+
 ### 2026-12-27 — Una sola ficha de caso abierta y CUIT sin guiones al copiar (rama `claude/project-thread-ed8dwd`)
 *   **Ficha del caso:** al abrir un caso desde el buscador, una compañía o un link con otra ficha abierta, se superponían (la nueva quedaba atrás). Ahora queda solo la última: `utils/fichaAbierta.js`, que usa `CasoOverlay.jsx`. La anterior guarda sola lo pendiente al cerrarse. Si es el mismo caso, queda la que ya estaba.
 *   **CUIT de compañías:** se copia solo con números (lista, ficha y click derecho) para pegarlo al facturar. En pantalla y en "Copiar para escrito" sigue con guiones.
