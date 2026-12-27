@@ -149,6 +149,16 @@ create table public.pas_margen_companias (
   dias      integer not null check (dias between 1 and 365)
 );
 
+-- Control de documentación (SQL 55): qué hay en la carpeta de cada caso según la última revisión de la compu.
+-- Solo cantidades por tipo; sin nombres de archivos ni CBU. Solo la lee el administrador. extras_cliente usa los tipos.
+create table public.control_documentos (
+  caso_id            uuid primary key references public.pas_casos(id) on delete cascade,
+  carpeta_encontrada boolean not null default false,
+  tipos              jsonb not null default '{}'::jsonb,   -- {"DNI": 2, "FOTOS": 5}
+  sin_clasificar     integer not null default 0,
+  revisado_en        timestamptz not null default now()
+);
+
 -- Papelera de casos (SQL 26): copia completa del caso eliminado; se recupera con restaurar_caso(id).
 -- La llenan eliminar_caso(caso_id) y la vacía el cron 'vaciar_papelera' a los 30 días.
 create table public.pas_papelera (

@@ -18,7 +18,7 @@ export const estadoInfo = key => ESTADOS_CASO.find(e => e.key === key) || { key,
 
 // ── TIPOS DE DOCUMENTOS ───────────────────────────────────────────────────────────
 // Checklist de la ficha y categorías de la carpeta local (DNI_1.jpg, FOTOS_2.jpg…). El orden es el que se muestra.
-export const TIPOS_DOC = ["DNI", "LICENCIA", "CEDULA", "FOTOS", "ESCRITO", "DENUNCIA", "CERTIFICADO", "PRESUPUESTO", "INFO TERCERO"];
+export const TIPOS_DOC = ["DNI", "LICENCIA", "CEDULA", "FOTOS", "ESCRITO", "DENUNCIA", "CERTIFICADO", "PRESUPUESTO", "CBU", "INFO TERCERO", "OTRO"];
 
 // ── VISTAS DE CONTACTOS ───────────────────────────────────────────────────────────
 export const VISTAS_C = [

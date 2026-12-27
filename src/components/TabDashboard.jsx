@@ -8,11 +8,13 @@ import ConsultasWeb from "./dashboard/ConsultasWeb.jsx";
 import AgendaHoy from "./dashboard/AgendaHoy.jsx";
 import CintaSemana from "./dashboard/CintaSemana.jsx";
 import RecepcionHoy from "./dashboard/RecepcionHoy.jsx";
+import DocumentacionHoy from "./dashboard/DocumentacionHoy.jsx";
 import { cargarExpedientes, cargarPlazosPendientes, fechaClave, expedienteAbierto, tareasDeExpedientes, completarAccionExpediente, posponerAccionExpediente } from "../utils/expedientes.js";
 import { useCalendarioJudicial } from "../hooks/useCalendarioJudicial.js";
 import CasoOverlay from "./caso/CasoOverlay.jsx";
 import Toast from "./caso/Toast.jsx";
 import { registrarReiteracion, completarAccion, posponerAccion } from "../utils/storage.js";
+import { useDocumentacionPendiente } from "../hooks/useDocumentacionPendiente.js";
 import { useMargenes } from "../utils/margenes.js";
 import { estadoInfo } from "../constants.js";
 
@@ -24,6 +26,7 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
   const margenes = useMargenes();
   const cal = useCalendarioJudicial();
   const [toast, setToast] = useState(null);
+  const documentacion = useDocumentacionPendiente(allCasos);
 
   // Plazos procesales y escritos pendientes (de expedientes y de casos PAS)
   const [pendientes, setPendientes] = useState({ plazos: [], expedientes: [] });
@@ -133,6 +136,11 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
             <span>Entró por el portal</span><b>{nuevos.length}</b>
           </button>
         )}
+        {documentacion.filas.length > 0 && (
+          <button type="button" aria-pressed={false} onClick={() => document.getElementById("hoy-documentacion")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            <span>Falta documentación</span><b>{documentacion.filas.length}</b>
+          </button>
+        )}
       </nav>
       <div className="hoy-col">
       <RecepcionHoy allCasos={allCasos} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId, pestana: "documentos" })} />
@@ -145,6 +153,7 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
         <ParaHacer tareas={tareas} cal={cal} margenes={margenes} filtro={filtro} onAbrir={abrirTarea} onHecho={alHecho} onPosponer={alPosponer} onReiterar={alReiterar} />
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           <div><CobrosResumen cobros={cobros} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId })} onVerTodos={() => onIrA?.("analisis")} /></div>
+          <div id="hoy-documentacion" style={{ scrollMarginTop: 24 }}><DocumentacionHoy pendiente={documentacion} todosLosPas={todosLosPas} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId, pestana: "documentos" })} /></div>
           <AgendaHoy allCasos={allCasos} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId })} />
         </div>
       </div>
