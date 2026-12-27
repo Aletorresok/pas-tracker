@@ -4,7 +4,7 @@ import Boton from "./ui/Boton.jsx";
 import { RESULTADO_INTERESADO, DIAS_RECORDATORIO } from "../utils/mensajes.js";
 
 const OPCIONES = [
-  { k: "seguimiento", l: "Sigue en seguimiento", d: "Queda en Contactados" },
+  { k: "seguimiento", l: "Sigue en seguimiento", d: "Queda en Contactados. A la tarde, Hoy te pregunta qué contestó" },
   { k: "interesado", l: "Interesado", d: `Te va a tener en cuenta. Si en ${DIAS_RECORDATORIO} días no deriva, la app te propone un recordatorio` },
   { k: "deriva", l: "Deriva casos", d: "Pasa a Derivadores y a Clientes" },
   { k: "descarta", l: "Descartado", d: "Sale de la lista" },
@@ -18,8 +18,9 @@ export default function ContactModal({ pas, esDerivador, esDescartado, onClose, 
 
   const guardar = async () => {
     setGuardando(true);
-    // "Interesado" sigue en Contactados; queda marcado para el recordatorio de los 30 días
-    await onSave({ fecha, resultados: decision === "interesado" ? [RESULTADO_INTERESADO] : [], nota: "", decision: decision === "interesado" ? "seguimiento" : decision });
+    // Si no se pudo guardar, la ventana queda abierta para reintentar. "Interesado" sigue en Contactados; queda marcado para el recordatorio de los 30 días
+    const ok = await onSave({ fecha, resultados: decision === "interesado" ? [RESULTADO_INTERESADO] : [], nota: "", decision: decision === "interesado" ? "seguimiento" : decision });
+    if (!ok) setGuardando(false);
   };
 
   return (
