@@ -147,6 +147,14 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Portal del PAS: los datos del siniestro se completan desde la denuncia
+*   **Derivar un caso** (`portal/NuevoCasoModal.jsx`): la documentación va primero. Si suben la denuncia, el certificado o la carta de franquicia en PDF, se leen en el navegador con los mismos lectores que la ficha (`utils/lectores/`, por ahora Provincia Seguros) y completan patente, fecha, compañía del tercero (solo si coincide una sola de la lista) y el resto de los datos. Un escaneo, una foto u otra compañía: se manda igual y los datos se cargan a mano.
+*   **Única pregunta:** si el titular del vehículo y el asegurado son la misma persona (obligatoria). Sí: nombre, DNI y teléfono salen de la denuncia. No: esos datos se cargan a mano, el asegurado va a `titular_poliza` y su DNI, teléfono y domicilio a `observaciones_siniestro`. El caso lleva siempre el nombre del titular (`asegurado`). Sin columnas nuevas.
+*   **Revisión antes de derivar:** `portal/DatosLeidos.jsx` muestra todo lo leído, con "Corregir". Lo escrito a mano no se pisa (avisa si no coincide), quitar un archivo quita sus datos y dos documentos con patentes distintas dan aviso.
+*   Lógica en `utils/denunciaPortal.js`; `proponer()` acepta la respuesta sobre el titular (la ficha del estudio no cambia).
+*   Falta definir a quién se le escribe y quién firma cuando son distintos: escritos y mensajes no cambian.
+*   Probado en Chromium con Supabase simulado y denuncias inventadas, compu y celular. No probado con una denuncia real en el portal.
+
 ### 2026-12-27 — Buscar la carpeta del caso en Google Drive (rama `claude/project-thread-ih3ulm`)
 *   **Ficha → Documentos** (botón "Buscar en Drive") y **menú del caso** ("Buscar carpeta en Drive"): abren la búsqueda de Drive con el nombre del asegurado, solo carpetas. Sirve en la compu y en el celular, con la cuenta de Google del estudio.
 *   Es una búsqueda y no un enlace a la carpeta: no se guarda ningún enlace ni hace falta permiso de Google. `linkBuscarEnDrive` en `utils/carpeta.js`. Sin SQL.

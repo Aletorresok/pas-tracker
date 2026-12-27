@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../supabase.js";
 import { subirArchivosYNotificar } from "../../utils/portalStorageUtils.js";
 import { listaCompanias } from "../../utils/companias.js";
@@ -6,11 +6,14 @@ import { nuevoId } from "../../utils/comprobantes.js";
 import { linkWhatsApp, linkVistaCliente, clientePuedeEntrar, FIRMA } from "../../utils/mensajes.js";
 import { primerNombre, fechaLocalISO, nombrePropio, normalizarPatente } from "../../utils/formatters.js";
 import { estadoInfo } from "../../constants.js";
+import { leerDocumentos, datosLeidos, companiaDesde } from "../../utils/denunciaPortal.js";
 import SelectorArchivos from "./SelectorArchivos.jsx";
+import DatosLeidos from "./DatosLeidos.jsx";
 import Boton from "../ui/Boton.jsx";
 import Icono from "../ui/Icono.jsx";
 
-const VACIO = { asegurado: "", telefono: "", patente: "", dni: "", fecha_siniestro: "", compania: "" };
+const VACIO = { asegurado: "", telefono: "", patente: "", dni: "", fecha_siniestro: "", compania: "", mismo: null, asegurado_poliza: "" };
+// mismo: ¿el titular del vehículo es el asegurado de la póliza? (null = sin contestar). El caso lleva siempre el nombre del titular.
 const BORRADOR = "draft_nuevo_caso";
 const leerBorrador = () => { try { return { ...VACIO, ...JSON.parse(sessionStorage.getItem(BORRADOR) || "{}") }; } catch { return VACIO; } };
 const guardarBorrador = v => { try { sessionStorage.setItem(BORRADOR, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
@@ -23,7 +26,8 @@ const obligatorio = <span aria-hidden="true" style={{ color: "var(--bad)" }}> *<
 const campo = { width: "100%", boxSizing: "border-box", background: "var(--card)", border: "1px solid var(--border2)", borderRadius: "var(--r-sm)", padding: "10px 12px", color: "var(--text)", font: "inherit", fontSize: 15, outline: "none" };
 const ayuda = { display: "block", fontSize: 12, color: "var(--muted)", marginTop: 4, lineHeight: 1.4 };
 
-// Derivar un caso desde el portal: datos del asegurado, compañía del tercero y documentación.
+// Derivar un caso desde el portal: la documentación, el titular, el asegurado y la compañía del tercero.
+// Si la denuncia es un PDF que se sabe leer, completa los datos; el productor los revisa antes de mandar.
 // Al terminar muestra la confirmación y ofrece pasarle al cliente el link de seguimiento.
 export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado, casos = [], companias = [], demo = false }) {
   const [form, setForm] = useState(leerBorrador);
@@ -41,6 +45,47 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
   }, [enviando, onClose]);
 
   const opcionesCompania = useMemo(() => listaCompanias(companias), [companias]);
+  // ── Lo leído de los PDF. Se calcula con los archivos que siguen en la lista: si quita uno, sus datos se van.
+  const [lecturas, setLecturas] = useState([]);
+  const [leyendo, setLeyendo] = useState(0);
+  const [correcciones, setCorrecciones] = useState({}); // k → { de: lo leído, v: lo corregido }
+  const cambiarArchivos = async lista => {
+    const nuevos = lista.filter(f => !archivos.includes(f));
+    setArchivos(lista);
+    if (!nuevos.some(f => f.type === "application/pdf" || /\.pdf$/i.test(f.name))) return;
+    setLeyendo(n => n + 1);
+    const leidas = await leerDocumentos(nuevos);
+    setLecturas(l => [...l, ...leidas]);
+    setLeyendo(n => n - 1);
+  };
+  const vigentes = useMemo(() => lecturas.filter(l => archivos.includes(l.archivo)), [lecturas, archivos]);
+  const leido = useMemo(() => datosLeidos(vigentes, form.mismo, form.asegurado), [vigentes, form.mismo, form.asegurado]);
+  const { titular: nombreLeido, campos, patentes } = leido;
+  const companiaLeida = useMemo(() => companiaDesde(campos.tercero_cia, opcionesCompania), [campos.tercero_cia, opcionesCompania]);
+
+  // Completa los campos del formulario que están vacíos o que había completado la lectura anterior (lo escrito a mano no se pisa)
+  const auto = useMemo(() => ({
+    patente: soloPatente(campos.patente), fecha_siniestro: campos.fecha_siniestro || "", compania: companiaLeida,
+    asegurado_poliza: nombrePropio(nombreLeido) || "",
+    ...(form.mismo === true && nombreLeido
+      ? { asegurado: nombrePropio(nombreLeido), dni: campos.dni_asegurado || "", telefono: campos.telefono_asegurado || "" }
+      : { asegurado: "", dni: "", telefono: "" }),
+  }), [campos.patente, campos.fecha_siniestro, campos.dni_asegurado, campos.telefono_asegurado, companiaLeida, nombreLeido, form.mismo]);
+  const autoPrevio = useRef({});
+  useEffect(() => {
+    const previo = autoPrevio.current;
+    autoPrevio.current = auto;
+    setForm(f => {
+      const cambios = Object.keys(auto).filter(k => f[k] !== auto[k] && (!f[k] || f[k] === previo[k]));
+      return cambios.length ? { ...f, ...Object.fromEntries(cambios.map(k => [k, auto[k]])) } : f;
+    });
+  }, [auto]);
+  // Lo escrito a mano no coincide con la denuncia: se avisa y elige el productor
+  const distintos = [
+    ["patente", "la patente", soloPatente], ["fecha_siniestro", "la fecha", String], ["dni", "el DNI", v => String(v).replace(/\D/g, "")],
+  ].filter(([k, , igualar]) => form[k] && auto[k] && igualar(form[k]) !== igualar(auto[k]));
+  const verDato = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split("-").reverse().join("/") : v);
+
   const cambiar = (k, v) => setForm(f => ({ ...f, [k]: k === "patente" ? v.toUpperCase() : v }));
 
   // Mismo auto ya derivado por este PAS (puede ser otro siniestro: solo avisa)
@@ -52,19 +97,25 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
 
   const enviar = async (e) => {
     e.preventDefault();
-    const faltan = [!form.asegurado.trim() && "el titular", !form.telefono.trim() && "el teléfono", !form.fecha_siniestro && "la fecha del siniestro", !form.compania.trim() && "la compañía"].filter(Boolean);
+    if (leyendo) return;
+    const faltan = [form.mismo === null && "si el titular y el asegurado son la misma persona", form.mismo === false && !form.asegurado_poliza.trim() && "el asegurado de la póliza", !form.asegurado.trim() && "el titular", !form.telefono.trim() && "el teléfono", !form.fecha_siniestro && "la fecha del siniestro", !form.compania.trim() && "la compañía"].filter(Boolean);
     if (faltan.length) { setError(`Falta completar ${faltan.join(", ").replace(/, ([^,]*)$/, " y $1")}.`); return; }
     // Demostración: no se guarda nada
     if (demo) { setError("Esto es una demostración: el caso no se guarda. Con tu acceso, al tocar \"Derivar caso\" le llega al estudio en el momento."); return; }
     setEnviando(true);
     setError("");
 
+    // Lo leído de la denuncia, con las correcciones; lo que quedó vacío no se manda
+    const detalle = Object.fromEntries(Object.entries(leido.detalle)
+      .map(([k, v]) => [k, String(correcciones[k]?.de === v ? correcciones[k].v : v).trim()]).filter(([, v]) => v));
     const nuevoCaso = {
+      ...detalle,
       id: nuevoId(),
       pas_id: pasId,
       asegurado: nombrePropio(form.asegurado.trim()),
       telefono_asegurado: form.telefono.trim(),
       origen: "portal",
+      titular_poliza: form.mismo === false ? nombrePropio(form.asegurado_poliza.trim()) : null, // vacío = es el titular
       patente: soloPatente(form.patente),
       dni_asegurado: String(form.dni).replace(/\D/g, "") || null,
       fecha_siniestro: form.fecha_siniestro,
@@ -97,7 +148,7 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
     setEnviando(false);
   };
 
-  const otro = () => { setForm(VACIO); setArchivos([]); setListo(null); setError(""); };
+  const otro = () => { setForm(VACIO); setArchivos([]); setLecturas([]); setCorrecciones({}); setListo(null); setError(""); };
 
   return (
     <div className="modal-portal" role="dialog" aria-modal="true" aria-label="Derivar un caso"
@@ -114,7 +165,34 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
             <span style={{ ...ayuda, marginTop: 0 }}><span style={{ color: "var(--bad)" }}>*</span> Obligatorio. Lo demás se puede completar después.</span>
             {error && <div role="alert" style={{ background: "color-mix(in srgb, var(--bad) 10%, var(--card))", border: "1px solid var(--bad)", borderRadius: "var(--r-sm)", padding: "10px 12px", color: "var(--bad)", fontSize: 13 }}>{error}</div>}
 
-            <label><span style={etiqueta}>Titular (apellido y nombre){obligatorio}</span>
+            <div>
+              <span style={etiqueta}>Denuncia y documentación <span style={opcional}>(se puede mandar después)</span></span>
+              <span style={{ ...ayuda, margin: "0 0 8px" }}>Empezá por acá: con la denuncia en PDF se completan solos los datos del siniestro. Por ahora se leen las de Provincia Seguros; las demás se mandan igual y los datos los cargás abajo.</span>
+              <SelectorArchivos archivos={archivos} onChange={cambiarArchivos} disabled={enviando} />
+              <div role="status" style={{ fontSize: 13, marginTop: 6 }}>
+                {leyendo > 0 ? <span style={{ color: "var(--sub)" }}>Leyendo el documento…</span>
+                  : patentes.length > 1 ? <span style={{ color: "var(--warn)" }}>Los documentos son de autos distintos ({patentes.join(" y ")}). Quitá el que no corresponde.</span>
+                  : vigentes.some(l => l.lector) ? <span style={{ color: "var(--ok)" }}>Datos completados. Revisalos antes de derivar.</span>
+                  : vigentes.length > 0 && !demo && <span style={{ color: "var(--sub)" }}>No pudimos leer los datos de este PDF: completalos abajo. El archivo se manda igual.</span>}
+              </div>
+            </div>
+
+            <div>
+              <span id="pregunta-titular" style={etiqueta}>{nombreLeido ? <>El asegurado es {nombrePropio(nombreLeido)}. ¿También es el titular del vehículo?</> : "¿El titular del vehículo y el asegurado son la misma persona?"}{obligatorio}</span>
+              <div role="group" aria-labelledby="pregunta-titular" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {[[true, "Sí, es la misma"], [false, "No, son distintas"]].map(([v, l]) => (
+                  <button key={l} type="button" className="chip" aria-pressed={form.mismo === v} disabled={enviando} onClick={() => cambiar("mismo", v)} style={{ minHeight: 40 }}>{l}</button>
+                ))}
+              </div>
+            </div>
+            {form.mismo === false && (
+              <label><span style={etiqueta}>Asegurado de la póliza{obligatorio}</span>
+                <input value={form.asegurado_poliza} aria-required="true" onChange={e => cambiar("asegurado_poliza", e.target.value)} placeholder="Apellido y nombre" autoComplete="off" style={campo} />
+                <span style={ayuda}>Abajo van los datos del titular del vehículo, que es quien figura en la cédula.</span>
+              </label>
+            )}
+
+            <label><span style={etiqueta}>Titular del vehículo (apellido y nombre){obligatorio}</span>
               <input value={form.asegurado} aria-required="true" onChange={e => cambiar("asegurado", e.target.value)} placeholder="Ej: Pérez Juan" autoComplete="off" style={campo} />
             </label>
             <label><span style={etiqueta}>Teléfono del titular{obligatorio}</span>
@@ -143,15 +221,20 @@ export default function NuevoCasoModal({ pasId, pasNombre, onClose, onCasoCreado
                 <datalist id="companias-portal">{opcionesCompania.map(c => <option key={c} value={c} />)}</datalist>
               </label>
             </div>
-            <div>
-              <span style={etiqueta}>Documentación <span style={opcional}>(opcional, se puede mandar después)</span></span>
-              <SelectorArchivos archivos={archivos} onChange={setArchivos} disabled={enviando} />
-            </div>
+            {campos.tercero_cia && !companiaLeida && <span style={{ ...ayuda, marginTop: -8 }}>La denuncia dice "{campos.tercero_cia}": elegí la compañía que corresponde.</span>}
+            {distintos.map(([k, l]) => (
+              <div key={k} role="status" style={{ fontSize: 13, color: "var(--warn)", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span>En la denuncia {l} es <b>{verDato(auto[k])}</b> y acá pusiste {verDato(form[k])}.</span>
+                <Boton tamaño="sm" onClick={() => cambiar(k, auto[k])}>Usar {l} de la denuncia</Boton>
+              </div>
+            ))}
+            {form.mismo !== null && <DatosLeidos detalle={leido.detalle} correcciones={correcciones} disabled={enviando}
+              onCorregir={(k, de, v) => setCorrecciones(c => ({ ...c, [k]: { de, v } }))} />}
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 4 }}>
               <Boton variante="fantasma" onClick={onClose} disabled={enviando}>Cancelar</Boton>
-              <Boton type="submit" variante="primario" disabled={enviando}>
-                {enviando ? (archivos.length ? "Enviando archivos…" : "Derivando…") : "Derivar caso"}
+              <Boton type="submit" variante="primario" disabled={enviando || leyendo > 0}>
+                {leyendo > 0 ? "Leyendo…" : enviando ? (archivos.length ? "Enviando archivos…" : "Derivando…") : "Derivar caso"}
               </Boton>
             </div>
           </form>

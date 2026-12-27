@@ -73,10 +73,10 @@ const hora = h => (h ? String(h).slice(0, 5) : "");
 
 // ¿La compañía del tercero según la denuncia es otra que la que reclamamos? Compara las palabras que distinguen
 const GENERICAS = new Set(["seguros", "seguro", "compania", "cia", "de", "la", "el", "sa", "s.a.", "s.a", "argentina", "cooperativa", "limitada", "ltda", "mutual", "sociedad", "anonima", "generales", "poliza", "y", "-"]);
-const palabras = t => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9. ]/g, " ").split(/\s+/)
+export const palabrasCompania = t => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9. ]/g, " ").split(/\s+/)
   .filter(p => p && !GENERICAS.has(p) && !/\d/.test(p));
 export function ciaNoCoincide(terceroCia, compania) {
-  const a = palabras(terceroCia), b = new Set(palabras(compania));
+  const a = palabrasCompania(terceroCia), b = new Set(palabrasCompania(compania));
   if (!a.length || !b.size) return false;
   return !a.some(p => b.has(p));
 }
