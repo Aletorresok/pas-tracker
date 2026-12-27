@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   TIPOS_CONTACTO, useDirectorio, fichaDe, guardarCompania, guardarContactoCia, borrarContactoCia, eliminarCompania,
-  cuitValido, formatearCuit, faltantes, domicilioDe, textoDomicilio,
+  cuitValido, formatearCuit, soloDigitos, faltantes, domicilioDe, textoDomicilio,
 } from "../../utils/companias.js";
 import { useMargenes, guardarMargen, margenPara } from "../../utils/margenes.js";
 import { esActivo } from "../../utils/metricas.js";
@@ -188,7 +188,7 @@ export default function FichaCompania({ nombre, allCasos = [], onClose, onAbrirC
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {ficha.razon_social && <Boton tamaño="sm" variante="fantasma" icono="copiar" onClick={() => copiar(ficha.razon_social)}>Copiar razón social</Boton>}
-                  {ficha.cuit && <Boton tamaño="sm" variante="fantasma" icono="copiar" onClick={() => copiar(ficha.cuit)}>Copiar CUIT</Boton>}
+                  {ficha.cuit && <Boton tamaño="sm" variante="fantasma" icono="copiar" onClick={() => copiar(soloDigitos(ficha.cuit))}>Copiar CUIT</Boton>}
                   {ficha.domicilio && <Boton tamaño="sm" variante="fantasma" icono="copiar" onClick={() => copiar(textoDomicilio(domicilioDe(ficha)))}>Copiar domicilio</Boton>}
                 </div>
               </section>

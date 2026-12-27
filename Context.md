@@ -147,6 +147,10 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Una sola ficha de caso abierta y CUIT sin guiones al copiar (rama `claude/project-thread-ed8dwd`)
+*   **Ficha del caso:** al abrir un caso desde el buscador, una compañía o un link con otra ficha abierta, se superponían (la nueva quedaba atrás). Ahora queda solo la última: `utils/fichaAbierta.js`, que usa `CasoOverlay.jsx`. La anterior guarda sola lo pendiente al cerrarse.
+*   **CUIT de compañías:** se copia solo con números (lista, ficha y click derecho) para pegarlo al facturar. En pantalla y en "Copiar para escrito" sigue con guiones.
+
 ### 2026-12-05 — Ficha: pasar al caso anterior / siguiente (rama `deslizar-fichas`, sale de `celular`)
 *   **Flechas "‹ 2 de 5 ›"** en el encabezado de la ficha del caso, **Alt + ← / →** en la compu (fuera de los campos; frena el "atrás" del navegador) y **deslizar** en el celular (más de 80 px, con una pista al costado que dice a qué caso pasa). Lógica en `caso/NavegarCasos.jsx`; `CasoOverlay` arma anterior / siguiente desde `ficha.lista` y toma el caso fresco de `casos`.
 *   El orden es el de la lista desde la que se abrió, **tomado al abrir** (si un caso cambia de etapa o sale de Para hacer, el recorrido no se corre). Antes de pasar, guarda lo pendiente; el otro caso abre en la **misma pestaña** y entra desde el lado hacia el que se deslizó. En Casos PAS la fila marcada acompaña y queda a la vista.
