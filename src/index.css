@@ -468,6 +468,9 @@ h2 { font-family: var(--font); letter-spacing: 0; }
 .ft-btn { height: 32px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--border2); background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .ft-btn:hover { border-color: var(--muted); }
 .ft-btn.wa { width: 32px; padding: 0; justify-content: center; color: var(--wa); }
+/* Pago vencido (Hoy): los dos botones, siempre a la vista, en su renglón debajo del texto de la fila */
+.fila-pago { flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; padding-left: 40px; font-size: 13px; color: var(--sub); cursor: default; }
+.fila-pago-botones { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Lista de la tarde (Hoy): qué contestó cada PAS. En el celular los tres botones van abajo, a todo el ancho */
 .fila-respuesta { display: flex; align-items: center; gap: 8px 10px; padding: 9px 0; }
 .fila-respuesta + .fila-respuesta { border-top: 1px solid var(--border); }
@@ -525,6 +528,8 @@ h2 { font-family: var(--font); letter-spacing: 0; }
   .fila-acc { position: static; transform: none; box-shadow: none; order: 5; flex: 1 1 100%; padding-left: 44px; }
   .ft-btn { height: 40px; } .ft-btn.wa { width: 40px; }
   .ft-form { padding-left: 0; }
+  .fila-pago { padding-left: 0; }
+  .fila-pago-botones .ft-btn { flex: 1 1 auto; justify-content: center; height: 44px; }
 }
 /* Con mouse y poco ancho, los botones bajan a su renglón solo en la fila elegida */
 @media (hover: hover) { @container filas (max-width: 640px) { .fila:not(:hover):not(:focus-within):not(.sel) .fila-acc { display: none; } } }

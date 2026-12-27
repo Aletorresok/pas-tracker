@@ -104,8 +104,11 @@ export async function cargarContacto(casoId) {
   const { data, error } = await supabase.from("pas_caso_contactos").select("*").eq("caso_id", casoId).maybeSingle();
   return error ? null : (data || {});
 }
+// Avisa a Hoy (reclamo de pago vencido) que cambió el contacto de un caso
+export const CAMBIO_CONTACTO = "pas-caso-contacto-cambio";
 export async function guardarContacto(casoId, datos) {
   const { error } = await supabase.from("pas_caso_contactos").upsert({ caso_id: casoId, ...datos, actualizado: new Date().toISOString() }, { onConflict: "caso_id" });
+  if (!error) window.dispatchEvent(new Event(CAMBIO_CONTACTO));
   return error ? error.message : null;
 }
 export async function cargarCompania(nombre) {

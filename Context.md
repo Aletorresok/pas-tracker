@@ -147,6 +147,12 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Pago vencido: preguntarle al cliente y reclamar con el mail armado (rama `claude/project-thread-q7wz18`)
+*   **Hoy → Para hacer:** desde el día de la fecha de pago, la fila del caso en Esperando pago muestra "Preguntarle al cliente" (WhatsApp) y "Reclamar el pago" (Gmail en la compu, app de mail en el celular). También aparecen si lo que está para hoy o atrasado es la acción "Controlar que … pague", que tapa el aviso. Nada se manda ni se anota solo.
+*   **El mail** (`utils/reclamoPago.js`) reclama capital y honorarios (solo capital si los honorarios ya se cobraron), con fecha de pago, siniestro y montos del caso. No cita normas, intereses ni plazos. Si falta un dato, la fila lo dice.
+*   **Destinatarios:** quien lleva el siniestro (contacto del caso) y Facturación / pagos de la compañía; si no hay, el mail general; si no, Siniestros. Sin ninguno, se abre sin destinatario y ofrece cargarlo.
+*   Sin SQL. Componente `dashboard/PagoVencido.jsx`.
+
 ### 2026-12-27 — Lista de la tarde: marcar qué contestó cada PAS (rama `claude/project-thread-kjwimx`)
 *   **Contactos → Sin contactar:** tocar WhatsApp registra el contacto solo (`handleWhatsAppPas`) y el PAS pasa a Contactados. Si no se pudo guardar, avisa y el PAS queda en la lista. En Contactados y PAS el botón solo abre el chat, para no pisar una respuesta ya marcada.
 *   **Hoy → "¿Qué te contestaron?"** (`dashboard/RespuestasPAS.jsx`, reglas en `utils/respuestasPas.js`): Interesado / No quiso / No respondió con un toque y "Deshacer". Los contactos de hoy aparecen desde las 14 (`HORA_LISTA_TARDE`); los de días anteriores sin marcar, a cualquier hora. Tocar el nombre abre "Registrar contacto"; en el menú, "No le escribí" borra ese contacto.
