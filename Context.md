@@ -147,6 +147,14 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Recordatorios a PAS interesados: 10 días, 30 días y cada 3 meses (rama `claude/project-thread-k6boi4`)
+*   **Hoy → "Volver a escribirles"** (`dashboard/RecordatoriosPAS.jsx`): PAS que dijeron que les interesa y no derivaron ningún caso. "Escribirle" lo deja anotado y abre WhatsApp con el texto escrito; "Saltear" pasa al próximo; en el menú, "No recordarle más". Todo con "Deshacer". Las mismas filas están en Contactos → "Para recordar" (`prospeccion/FilasRecordatorio.jsx`).
+*   **Reglas** (`utils/recordatoriosPas.js`, prueba en `docs/plan-funciones/codigo/recordatoriosPas.test.mjs`): se cuenta desde el día que dijo que le interesa; nunca a menos de 10 días del último contacto. Se corta con dos seguidos sin contestar o si dijo que no. Un "Interesado" nuevo vuelve a empezar. Si pasaron 30 días y nunca se le recordó, va directo el segundo.
+*   **Con la lista de la tarde:** el recordatorio mandado aparece en "¿Qué te contestaron?". Hasta que se marque qué contestó, no se propone otro. Si contesta tarde, "Registrar contacto" → Interesado va en ese mismo recordatorio.
+*   **Textos:** uno por momento; el de cada 3 meses rota entre tres motivos. Se sacaron "El cliente no adelanta nada" y "No te vuelvo a escribir por esto". A quien recibió ese texto viejo no se le recuerda más, salvo que vuelva a quedar como Interesado.
+*   **Sin SQL:** códigos nuevos en `pas_historial.resultados`: `recordatorio_salteado` y `sin_recordatorios`. "Interesados" ya no incluye a quien después dijo que no.
+*   Probado en Chromium (compu y 360 px) con la base simulada.
+
 ### 2026-12-27 — Agenda: agendar llamadas con el cliente (rama `claude/project-thread-517a9f`)
 *   **Ficha → Resumen → Agenda:** tipo nuevo **Llamada** (30 minutos, sin link ni lugar). Al agendarla se abre Google Calendar con título, horario, teléfono del cliente, patente, siniestro y notas: falta tocar Guardar. Si el navegador bloquea la pestaña, avisa y queda el botón "Google Calendar".
 *   **Editar una llamada no abre Google Calendar**, porque crearía otro evento: si cambia el horario, avisa que hay que cambiarlo también ahí. Los demás tipos siguen igual, con el botón.

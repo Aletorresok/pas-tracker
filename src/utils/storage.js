@@ -50,6 +50,13 @@ export async function borrarContactoWhatsApp(id) {
   return !error && data?.length === 1;
 }
 
+// Deshacer un "Saltear" o "No recordarle más": borra solo esa marca, nunca un contacto
+export async function borrarMarcaRecordatorio(id, resultado) {
+  const { data, error } = await supabase.from("pas_historial").delete().eq("id", id).is("canal", null).eq("resultados", JSON.stringify([resultado])).select("id");
+  if (error) console.error("[borrarMarcaRecordatorio] error:", error);
+  return !error && data?.length === 1;
+}
+
 // ── SAVE STORAGE ──────────────────────────────────────────────────────────────
 // Guarda casos, derivadores y descartados en Supabase
 
