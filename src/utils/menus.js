@@ -4,7 +4,7 @@
 import { linkWhatsApp, linkVistaCliente, clientePuedeEntrar } from "./mensajes.js";
 import { primerNombre } from "./formatters.js";
 import { abrirCompania } from "./companiaAbierta.js";
-import { cuitValido, textoParaEscrito } from "./companias.js";
+import { cuitValido, soloDigitos, textoParaEscrito } from "./companias.js";
 import { linkFicha } from "./enlaces.js";
 import { abrirEscritos } from "./escritoAbierto.js";
 import { linkPortal, nombrePortal } from "./novedadesJudiciales.js";
@@ -90,7 +90,7 @@ export function itemsCompania(nombre, ficha = {}, contactos = []) {
     { separador: true },
     ficha.razon_social && { label: "Copiar para escrito (razón social, CUIT y domicilio)", onClick: () => copiar(textoParaEscrito(ficha, nombre)) },
     ficha.razon_social && { label: "Copiar razón social", onClick: () => copiar(ficha.razon_social) },
-    ficha.cuit && { label: `Copiar CUIT${cuitValido(ficha.cuit) === false ? " (revisar)" : ""}`, onClick: () => copiar(ficha.cuit) },
+    ficha.cuit && { label: `Copiar CUIT${cuitValido(ficha.cuit) === false ? " (revisar)" : ""}`, onClick: () => copiar(soloDigitos(ficha.cuit)) },
     ficha.mail && { label: "Copiar mail general", onClick: () => copiar(ficha.mail) },
     ficha.telefono && { label: "Copiar teléfono general", onClick: () => copiar(ficha.telefono) },
   ];

@@ -95,7 +95,8 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
   // La ficha es un panel al costado: la pantalla de atrás se corre (CSS, html[data-ficha]) y la lista sigue a la vista
   useEffect(() => {
     document.documentElement.dataset.ficha = ampliada ? "amplia" : "normal";
-    return () => { delete document.documentElement.dataset.ficha; };
+    // Si ya se abrió otra ficha en su lugar, la pantalla sigue corrida
+    return () => { if (!document.querySelector(".ficha-lateral")) delete document.documentElement.dataset.ficha; };
   }, [ampliada]);
   const [estadoGuardado, setEstadoGuardado] = useState("guardado"); // guardado | pendiente | guardando | error
   const [deshacer, setDeshacer] = useState(null); // { anterior, nuevo }

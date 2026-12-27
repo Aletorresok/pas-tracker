@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useDirectorio, faltantes, textoParaEscrito } from "../utils/companias.js";
+import { useDirectorio, faltantes, soloDigitos, textoParaEscrito } from "../utils/companias.js";
 import { abrirCompania } from "../utils/companiaAbierta.js";
 import { esActivo } from "../utils/metricas.js";
 import { itemsCompania, copiar } from "../utils/menus.js";
@@ -136,7 +136,7 @@ export default function TabCompanias({ allCasos = [] }) {
                 {x.ficha?.razon_social && <Copiar texto={x.ficha.razon_social} etiqueta="Copiar razón social" />}
               </span>
               <span style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
-                {x.ficha?.cuit && <><span style={{ fontFamily: "var(--mono)", fontSize: 13 }}>{x.ficha.cuit}</span><Copiar texto={x.ficha.cuit} etiqueta="Copiar CUIT" /></>}
+                {x.ficha?.cuit && <><span style={{ fontFamily: "var(--mono)", fontSize: 13 }}>{x.ficha.cuit}</span><Copiar texto={soloDigitos(x.ficha.cuit)} etiqueta="Copiar CUIT sin guiones" /></>}
               </span>
               <span className="num" style={{ textAlign: "right", fontWeight: x.activos ? 600 : 400, color: x.activos ? "var(--text)" : "var(--muted)" }}>{x.activos || ""}</span>
               <span className="num" style={{ textAlign: "right", color: "var(--sub)" }}>{x.casos || ""}</span>
