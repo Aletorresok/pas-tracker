@@ -49,19 +49,26 @@ const telefono = t => limpiar(String(t || "").replace(/^\((\d+)\)-?/, "$1 "));
 // Para mostrar en la tabla: fechas como 19/05/2026
 const mostrar = (k, v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split("-").reverse().join("/") : TELEFONOS.has(k) ? telefono(v) : String(v));
 
-// Junta lo leído de todos los documentos y arma las propuestas contra los datos actuales del caso.
-// Devuelve [{ k, etiqueta, actual, nuevo, marcado }] solo para lo que cambia.
-export function proponer(leidos, caso) {
+// Junta lo leído de todos los documentos: { c: campos (con los internos, que empiezan con _), notas }
+export function juntar(leidos) {
   const ok = leidos.filter(l => l.lector).sort((a, b) => LECTORES.indexOf(a.lector) - LECTORES.indexOf(b.lector));
   const c = {};
   for (const { campos } of ok) for (const [k, v] of Object.entries(campos)) if (v && !c[k]) c[k] = v;
-  const notas = ok.flatMap(l => l.notas || []);
+  return { c, notas: ok.flatMap(l => l.notas || []) };
+}
+
+// Arma las propuestas contra los datos actuales del caso.
+// mismoTitular: si alguien ya contestó si el titular del vehículo (el del caso) es el asegurado de la denuncia;
+// sin respuesta, se decide comparando los nombres.
+// Devuelve [{ k, etiqueta, actual, nuevo, marcado }] solo para lo que cambia.
+export function proponer(leidos, caso, mismoTitular) {
+  const { c, notas } = juntar(leidos);
 
   const nuevo = {};
   for (const [k, v] of Object.entries(c)) if (!k.startsWith("_")) nuevo[k] = v;
 
   // El titular de la póliza: si es el asegurado del caso, sus datos son los del asegurado
-  const titularEsAsegurado = !c._titular || mismaPersona(c._titular, caso.asegurado);
+  const titularEsAsegurado = mismoTitular ?? (!c._titular || mismaPersona(c._titular, caso.asegurado));
   if (!titularEsAsegurado) nuevo.titular_poliza = c._titular;
   else {
     if (c._dni_titular) nuevo.dni_asegurado = c._dni_titular;
@@ -71,9 +78,12 @@ export function proponer(leidos, caso) {
     if (c._telefono) nuevo.telefono_asegurado = c._telefono;
   }
   // El conductor: si no es el asegurado, va en su grupo; si es, su teléfono y su domicilio son los del asegurado
+  // (con la respuesta dada, un padre y un hijo con nombres parecidos no se confunden)
   const cond = c._conductor;
+  const esElDelCaso = n => mismoTitular === false ? mismaPersona(n, caso.asegurado) && !mismaPersona(n, c._titular)
+    : mismaPersona(n, caso.asegurado) || (mismoTitular === true && mismaPersona(n, c._titular));
   if (cond?.nombre) {
-    if (!mismaPersona(cond.nombre, caso.asegurado)) {
+    if (!esElDelCaso(cond.nombre)) {
       nuevo.conductor_nombre = cond.nombre; nuevo.conductor_dni = cond.dni; nuevo.conductor_tel = cond.tel;
     } else {
       if (cond.tel) nuevo.telefono_asegurado = cond.tel;
