@@ -29,7 +29,7 @@ export const responder = (cuerpo: unknown, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 export const ZONA = "America/Argentina/Buenos_Aires";
-export const TIPOS_EVENTO: Record<string, string> = { mediacion: "Mediación", audiencia: "Audiencia", vencimiento: "Vencimiento", reunion: "Reunión", otro: "Evento" };
+export const TIPOS_EVENTO: Record<string, string> = { llamada: "Llamada", mediacion: "Mediación", audiencia: "Audiencia", vencimiento: "Vencimiento", reunion: "Reunión", otro: "Evento" };
 
 export type Aviso = { titulo: string; cuerpo: string; url?: string; etiqueta?: string };
 

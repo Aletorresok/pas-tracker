@@ -4,7 +4,7 @@ import { fechaLocalISO, nombrePropio } from "../../utils/formatters.js";
 
 const DIAS = 14;
 
-// Mediaciones, audiencias y vencimientos de las próximas 2 semanas (de todos los casos)
+// Llamadas, mediaciones, audiencias y vencimientos de las próximas 2 semanas (de todos los casos)
 import { propsMenu } from "../ui/MenuContextual.jsx";
 import { itemsCaso } from "../../utils/menus.js";
 
@@ -32,7 +32,7 @@ export default function AgendaHoy({ allCasos, onAbrir }) {
       </div>
       {eventos === null && <div style={{ fontSize: 13, color: "var(--muted)", padding: "8px 0" }}>Cargando…</div>}
       {eventos && !eventos.length && (
-        <div style={{ fontSize: 13, color: "var(--sub)", padding: "8px 0", lineHeight: 1.5 }}>Sin mediaciones ni audiencias. Se agendan desde la ficha del caso (Resumen → Agenda).</div>
+        <div style={{ fontSize: 13, color: "var(--sub)", padding: "8px 0", lineHeight: 1.5 }}>Sin llamadas, mediaciones ni audiencias. Se agendan desde la ficha del caso (Resumen → Agenda).</div>
       )}
       <div style={{ maxHeight: 300, overflowY: "auto" }}>
         {(eventos || []).map((e, i) => {
