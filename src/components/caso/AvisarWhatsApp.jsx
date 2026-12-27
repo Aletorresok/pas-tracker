@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { PLANTILLAS_CLIENTE, PLANTILLAS_PAS, plantillaSugerida, textoCliente, linkWhatsApp } from "../../utils/mensajes.js";
+import { useControlDocumentos } from "../../utils/controlDocumentos.js";
+import { faltantesDe } from "../../utils/documentacion.js";
 import Icono from "../ui/Icono.jsx";
 
 // "Avisar por WhatsApp": elegís a quién (cliente o PAS) y una plantilla; el texto sale completo con los datos
@@ -16,14 +18,17 @@ export default function AvisarWhatsApp({ caso, pasNombre = "", pasTelefono = "",
 
   const lista = para === "cliente" ? PLANTILLAS_CLIENTE : PLANTILLAS_PAS;
   const actual = lista.find(p => p.k === plantilla) || lista[0];
-  const extra = { pasNombre };
+  // "Pedir documentación" nombra solo lo que falta en la carpeta del caso (si se pudo revisar)
+  const control = useControlDocumentos().porCaso[caso.id];
+  const faltan = control?.encontrada ? faltantesDe(caso, control.tipos) : null;
+  const extra = { pasNombre, faltanCliente: faltan?.cliente, faltanPas: faltan?.pas };
 
   // Rearma el texto al cambiar de plantilla o destinatario (si no lo editaste a mano)
   useEffect(() => {
     if (!abierto || tocado) return;
     setTexto(para === "cliente" ? textoCliente(actual, caso, extra) : actual.texto(caso, extra));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abierto, para, plantilla, caso.estado, caso.monto_ofrecimiento, caso.monto_cobro_asegurado, caso.fecha_pago]);
+  }, [abierto, para, plantilla, caso.estado, caso.monto_ofrecimiento, caso.monto_cobro_asegurado, caso.fecha_pago, faltan?.cliente.join(), faltan?.pas.join()]);
 
   const elegirPara = (p) => { setPara(p); setTocado(false); setPlantilla(p === "cliente" ? plantillaSugerida(caso) : "novedad"); };
   const elegirPlantilla = (k) => { setPlantilla(k); setTocado(false); };

@@ -5,12 +5,15 @@ import { supabase } from "../supabase.js";
 // Qué le pedimos al cliente, en sus palabras
 export const DOCS_CLIENTE = [
   { tipo: "DNI", l: "DNI (frente y dorso)", requerido: true },
-  { tipo: "CEDULA", l: "Cédula verde o azul" },
-  { tipo: "LICENCIA", l: "Licencia de conducir" },
-  { tipo: "DENUNCIA", l: "Denuncia del siniestro", requerido: true },
-  { tipo: "CERTIFICADO", l: "Certificado de cobertura", requerido: true },
-  { tipo: "FOTOS", l: "Fotos de los daños" },
+  { tipo: "CEDULA", l: "Cédula verde o azul", requerido: true },
+  { tipo: "LICENCIA", l: "Licencia de conducir (de quien manejaba)", requerido: true },
+  { tipo: "FOTOS", l: "Fotos del vehículo (los 4 lados y los daños)", requerido: true },
+  { tipo: "ESCRITO", l: "Escrito firmado (foto clara)", requerido: true },
   { tipo: "PRESUPUESTO", l: "Presupuesto del taller", requerido: true },
+  { tipo: "CBU", l: "Constancia de CBU (del banco, a nombre del titular del vehículo)", requerido: true },
+  // Estos dos los manda el productor; si el cliente los tiene, también los puede subir
+  { tipo: "DENUNCIA", l: "Denuncia del siniestro" },
+  { tipo: "CERTIFICADO", l: "Certificado de cobertura" },
   { tipo: "OTRO", l: "Otro documento" },
 ];
 export const etiquetaDoc = t => DOCS_CLIENTE.find(d => d.tipo === t)?.l || t;
@@ -42,7 +45,10 @@ const limpiarNombre = n => n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[
 export async function subirDocumentoCliente({ patente, dni, casoId, tipo, file }) {
   const archivo = await comprimir(file);
   if (archivo.size > 15 * 1024 * 1024) return { error: "El archivo pesa más de 15 MB. Probá con una foto o un PDF más liviano." };
-  const { data: ruta, error: errAut } = await supabase.rpc("autorizar_subida_cliente", { p_patente: patente, p_dni: dni, p_caso_id: casoId, p_tipo: tipo, p_nombre: limpiarNombre(archivo.name) });
+  const autorizar = t => supabase.rpc("autorizar_subida_cliente", { p_patente: patente, p_dni: dni, p_caso_id: casoId, p_tipo: t, p_nombre: limpiarNombre(archivo.name) });
+  let { data: ruta, error: errAut } = await autorizar(tipo);
+  // Sin el SQL 55, la base no conoce CBU ni ESCRITO: entra como "Otro documento" en lugar de fallarle al cliente
+  if (String(errAut?.message || "").includes("tipo_invalido")) ({ data: ruta, error: errAut } = await autorizar("OTRO"));
   if (errAut || !ruta) {
     console.error("[subida cliente] autorizar:", errAut);
     return { error: String(errAut?.message || "").includes("demasiadas") ? "Subiste muchos archivos hoy. Mandanos el resto por WhatsApp." : "No pudimos preparar la subida. Probá de nuevo en un rato." };
