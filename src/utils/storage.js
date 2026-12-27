@@ -1,5 +1,6 @@
 import { supabase } from "../supabase.js";
 import { fechaLocalISO } from "./formatters.js";
+import { fechasAlCambiarEstado, textoCambioEstado } from "./flujoEstados.js";
 
 // ── GENERADOR DE UUID ──────────────────────────────────────────────────────────
 function generateUUID() {
@@ -169,14 +170,16 @@ export async function registrarReiteracion(caso) {
 }
 
 // Desde Hoy: da por hecha la próxima acción (queda en la bitácora) y carga la nueva con su plazo.
-// Sin `nueva`, el caso queda sin próxima acción. Devuelve los campos guardados del caso, o null si falló.
-export async function completarAccion(caso, { nueva = "", vence = null } = {}) {
+// Sin `nueva`, el caso queda sin próxima acción. Con `estado`, además pasa el caso a esa etapa. Devuelve los campos guardados del caso, o null si falló.
+export async function completarAccion(caso, { nueva = "", vence = null, estado = null } = {}) {
   const hecha = caso.proxima_accion?.trim();
   if (hecha && !(await registrarAccion(caso.id, `Hecho: ${hecha}`))) return null;
   const texto = nueva.trim();
-  const cambios = { proxima_accion: texto || null, proxima_accion_vence: texto ? vence : null, fecha_ultimo_movimiento: fechaLocalISO() };
+  const cambios = { proxima_accion: texto || null, proxima_accion_vence: texto ? vence : null, fecha_ultimo_movimiento: fechaLocalISO(),
+    ...(estado ? { estado, ...fechasAlCambiarEstado(caso, estado) } : {}) };
   const { error } = await supabase.from("pas_casos").update(cambios).eq("id", caso.id);
   if (error) { console.error("[completarAccion]", error); return null; }
+  if (estado) registrarAccion(caso.id, textoCambioEstado(caso.estado, estado), { visiblePas: true });
   return cambios;
 }
 

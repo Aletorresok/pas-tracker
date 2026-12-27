@@ -68,7 +68,7 @@ export const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "juni
 
 const COMO_VA = {
   doc_pendiente: "estamos juntando la documentación",
-  iniciado: "estamos preparando el reclamo",
+  iniciado: c => `ya presentamos el reclamo ante ${c.compania_aseguradora || "la compañía"}`,
   reclamado: c => `reclamado ante ${c.compania_aseguradora || "la compañía"}, esperamos respuesta`,
   con_ofrecimiento: c => `${c.compania_aseguradora || "la compañía"} hizo un ofrecimiento; lo estamos negociando`,
   en_mediacion: "en mediación",

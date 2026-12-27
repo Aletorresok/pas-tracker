@@ -4,6 +4,7 @@ import { propsMenu } from "../ui/MenuContextual.jsx";
 import Boton from "../ui/Boton.jsx";
 import Icono from "../ui/Icono.jsx";
 import { linkWhatsApp } from "../../utils/mensajes.js";
+import { accionSugerida, pideNovedades } from "../../utils/flujoEstados.js";
 import FilaAsunto, { cuandoCorto, caratulaCorta } from "../ui/FilaAsunto.jsx";
 
 // Avisos que se callan mientras el caso tenga una próxima acción con plazo vigente (metricas.js: tareasPendientes)
@@ -30,10 +31,11 @@ function ChipsPlazo({ valor, onElegir }) {
 // cuánto y cuándo; Posponer, Reiteré hoy y WhatsApp aparecen en la fila elegida.
 // El tilde marca "Hecho" (la acción va a la bitácora y se carga la próxima) y "Posponer" corre el plazo de la próxima acción;
 // con expediente, solo si tiene próxima acción. Tocar la fila abre la ficha; click derecho, el menú del caso.
-export default function TarjetaCaso({ grupo, cuando, tipos, menu, onAbrir, onHecho, onPosponer, onReiterar }) {
+export default function TarjetaCaso({ grupo, margenes, cuando, tipos, menu, onAbrir, onHecho, onPosponer, onReiterar }) {
   const [modo, setModo] = useState(null); // null | "hecho" | "posponer"
   const [nueva, setNueva] = useState("");
   const [vence, setVence] = useState(sumarDias(fechaLocalISO(), 7));
+  const [aReclamado, setAReclamado] = useState(false); // "Hecho" en "Reclamar novedades": pasar además el caso a Reclamado
   const [guardando, setGuardando] = useState(false);
   const enCurso = useRef(false);
   const { caso, expediente } = grupo;
@@ -44,7 +46,11 @@ export default function TarjetaCaso({ grupo, cuando, tipos, menu, onAbrir, onHec
   const monto = grupo.tareas.find(t => t.monto)?.monto;
   // Con avisos, "Hecho" pide una próxima acción con fecha: sin ella el aviso vuelve enseguida y la fila no se va
   const conAvisos = grupo.tareas.some(t => AVISOS.has(t.tipo) || t.callaAviso);
-  const faltaFecha = conAvisos && (!vence || vence < fechaLocalISO());
+  // Si pasa a Reclamado no hace falta: el aviso de Iniciado se termina ahí
+  const ofreceReclamado = !esExp && pideNovedades(caso);
+  const pasa = ofreceReclamado && aReclamado;
+  const pideFecha = conAvisos && !pasa;
+  const faltaFecha = pideFecha && (!vence || vence < fechaLocalISO());
   const conAcciones = caso || (esExp && tieneAccion);
   const sub = caso ? [caso.compania_aseguradora, caso.patente].filter(Boolean).join(" · ")
     : expediente ? caratulaCorta(expediente.caratula).objeto || "Expediente" : "";
@@ -66,8 +72,21 @@ export default function TarjetaCaso({ grupo, cuando, tipos, menu, onAbrir, onHec
     try { ok = await fn(); } finally { enCurso.current = false; setGuardando(false); }
     if (ok) setModo(null);
   };
-  const guardarHecho = sinNueva => correr(() => onHecho(sujeto, sinNueva ? {} : { nueva, vence: nueva.trim() ? vence : null }, { expediente: esExp }));
-  const abrirHecho = () => { setNueva(""); setModo("hecho"); };
+  const guardarHecho = sinNueva => correr(() => onHecho(sujeto, { ...(sinNueva ? {} : { nueva, vence: nueva.trim() ? vence : null }), ...(pasa ? { estado: "reclamado" } : {}) }, { expediente: esExp }));
+  // Con "Pasar a Reclamado" tildado propone la acción de esa etapa, como al cambiarla desde la ficha
+  const tildarReclamado = si => {
+    const a = accionSugerida({ ...caso, estado: "reclamado" }, margenes || {});
+    setAReclamado(si);
+    if (si && !nueva.trim()) { setNueva(a.texto); setVence(a.vence); }
+    if (!si && nueva === a.texto) { setNueva(""); setVence(sumarDias(fechaLocalISO(), 7)); }
+  };
+  const abrirHecho = () => {
+    const a = ofreceReclamado ? accionSugerida({ ...caso, estado: "reclamado" }, margenes || {}) : null;
+    setAReclamado(!!a);
+    setNueva(a?.texto || "");
+    if (a) setVence(a.vence);
+    setModo("hecho");
+  };
 
   // Teclado con la fila enfocada: J/K o flechas para moverse, Enter abre, H hecho, P posponer, R reiteré hoy, W WhatsApp
   const alTeclear = e => {
@@ -113,13 +132,20 @@ export default function TarjetaCaso({ grupo, cuando, tipos, menu, onAbrir, onHec
       {modo === "hecho" && (
         <div className="ft-form" {...aislar}>
           {tieneAccion && <div style={{ fontSize: 12, color: "var(--muted)" }}>"{sujeto.proxima_accion.trim()}" queda en la bitácora como hecho.</div>}
+          {ofreceReclamado && (
+            <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "var(--text)", cursor: "pointer" }}>
+              <input type="checkbox" checked={aReclamado} onChange={e => tildarReclamado(e.target.checked)}
+                style={{ width: 18, height: 18, accentColor: "var(--accent)", margin: 0, flex: "none" }} />
+              Pasar el caso a Reclamado
+            </label>
+          )}
           <input autoFocus value={nueva} onChange={e => setNueva(e.target.value)} placeholder="Próxima acción (ej.: Reiterar el reclamo)" aria-label="Próxima acción"
             onKeyDown={e => { e.stopPropagation(); if (e.key === "Enter" && nueva.trim() && !faltaFecha) guardarHecho(false); if (e.key === "Escape") setModo(null); }} style={campo} />
           <ChipsPlazo valor={vence} onElegir={setVence} />
           {faltaFecha && <div style={{ fontSize: 12, color: "var(--muted)" }}>Elegí una fecha de hoy en adelante para que el aviso no vuelva.</div>}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             <Boton tamaño="sm" variante="primario" disabled={guardando || !nueva.trim() || faltaFecha} onClick={() => guardarHecho(false)}>{guardando ? "Guardando…" : "Guardar"}</Boton>
-            {tieneAccion && !conAvisos && <Boton tamaño="sm" variante="fantasma" disabled={guardando} onClick={() => guardarHecho(true)}>Hecho, sin nueva acción</Boton>}
+            {tieneAccion && !pideFecha && <Boton tamaño="sm" variante="fantasma" disabled={guardando} onClick={() => guardarHecho(true)}>Hecho, sin nueva acción</Boton>}
             <Boton tamaño="sm" variante="fantasma" onClick={() => setModo(null)}>Cancelar</Boton>
           </div>
         </div>

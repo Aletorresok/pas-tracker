@@ -23,11 +23,12 @@ import PlazosCaso from "./components/caso/PlazosCaso.jsx";
 import EtapasCaso, { EtapaCompacta } from "./components/caso/EtapasCaso.jsx";
 import SugerenciaEstado from "./components/caso/SugerenciaEstado.jsx";
 import AvisarWhatsApp from "./components/caso/AvisarWhatsApp.jsx";
-import { fechasAlCambiarEstado, textoCambioEstado, accionSugerida, ESTADOS_CON_AVISO, pideDialogoEtapa } from "./utils/flujoEstados.js";
+import { fechasAlCambiarEstado, textoCambioEstado, accionAlCambiarEstado, ESTADOS_CON_AVISO, pideDialogoEtapa } from "./utils/flujoEstados.js";
 import DialogoEtapa from "./components/caso/DialogoEtapa.jsx";
 import { registrarAccion } from "./utils/storage.js";
 import { registrarCambioOfrecimiento, cargarCompania, cargarComisiones, comisionPara, aceptarUltimaPendiente } from "./utils/ofertas.js";
 import { useMargenes } from "./utils/margenes.js";
+import { useCalendarioJudicial } from "./hooks/useCalendarioJudicial.js";
 import { estadoHonorarios } from "./utils/metricas.js";
 import RecepcionCliente from "./components/caso/RecepcionCliente.jsx";
 import AdjuntosPAS from "./components/caso/AdjuntosPAS.jsx";
@@ -214,9 +215,10 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
 
   useEffect(() => { guardarCasoRef.current = guardarCaso; }, [guardarCaso]);
 
-  // Al cambiar de estado: completa la fecha de la etapa, lo anota en la bitácora y sugiere la próxima acción
+  // Al cambiar de estado: completa la fecha de la etapa, lo anota en la bitácora y sugiere la próxima acción (en Iniciado la carga sola)
   const margenes = useMargenes();
-  const [sugerencia, setSugerencia] = useState(null); // { estado, accion, avisar }
+  const cal = useCalendarioJudicial(); // feriados, para el vencimiento de "Reclamar novedades"
+  const [sugerencia, setSugerencia] = useState(null); // { estado, accion, cargada, reemplaza, avisar }
   const [versionOfertas, setVersionOfertas] = useState(0); // recarga el historial de ofertas
   const [versionAuditoria, setVersionAuditoria] = useState(0);
   const [novedades, setNovedades] = useState(false); // SQL 35: la bitácora puede marcar movimientos para el cliente
@@ -242,7 +244,9 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
       setVersionOfertas(v => v + 1);
     });
     const casoNuevo = { ...caso, ...formData, ...fechas, estado: nuevo };
-    setSugerencia({ estado: nuevo, accion: accionSugerida(casoNuevo, margenes || {}), avisar: ESTADOS_CON_AVISO.includes(nuevo) });
+    const sugerida = accionAlCambiarEstado(casoNuevo, margenes || {}, cal.feriados);
+    if (sugerida.cargada) setFormData(prev => ({ ...prev, proxima_accion: sugerida.accion.texto, proxima_accion_vence: sugerida.accion.vence }));
+    setSugerencia({ estado: nuevo, ...sugerida, avisar: ESTADOS_CON_AVISO.includes(nuevo) });
   };
 
   const handleFormChange = (key, value) => {
@@ -406,6 +410,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
                 <div style={{ marginTop: 10 }}>
                   <SugerenciaEstado key={sugerencia.estado} sugerencia={sugerencia} onCerrar={() => setSugerencia(null)}
                     onUsarAccion={a => { handleFormChange("proxima_accion", a.texto); handleFormChange("proxima_accion_vence", a.vence); setSugerencia(s => (s?.avisar ? { ...s, accion: null } : null)); }}
+                    onQuitarAccion={() => { handleFormChange("proxima_accion", ""); handleFormChange("proxima_accion_vence", ""); setSugerencia(null); }}
                     avisoWhatsApp={<AvisarWhatsApp key={sugerencia.estado} abiertoInicial caso={{ ...caso, ...formData }} pasNombre={pasNombre || ""} pasTelefono={pasTelefono}
                       onTelefonoCliente={v => handleFormChange("telefono_asegurado", v)} onUsarComoMensaje={t => handleFormChange("mensaje_cliente", t)} />} />
                 </div>

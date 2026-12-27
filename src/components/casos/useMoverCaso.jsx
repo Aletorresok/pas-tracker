@@ -1,21 +1,23 @@
 import { useState } from "react";
 import { supabase } from "../../supabase.js";
 import { fechaLocalISO, nombrePropio } from "../../utils/formatters.js";
-import { fechasAlCambiarEstado, textoCambioEstado, accionSugerida, ESTADOS_CON_AVISO, pideDialogoEtapa } from "../../utils/flujoEstados.js";
+import { fechasAlCambiarEstado, textoCambioEstado, accionAlCambiarEstado, ESTADOS_CON_AVISO, pideDialogoEtapa } from "../../utils/flujoEstados.js";
 import { registrarAccion } from "../../utils/storage.js";
 import { cargarCompania, aceptarUltimaPendiente } from "../../utils/ofertas.js";
 import { useMargenes } from "../../utils/margenes.js";
+import { useCalendarioJudicial } from "../../hooks/useCalendarioJudicial.js";
 import SugerenciaEstado from "../caso/SugerenciaEstado.jsx";
 import AvisarWhatsApp from "../caso/AvisarWhatsApp.jsx";
 import DialogoEtapa from "../caso/DialogoEtapa.jsx";
 
 // Mover un caso de etapa sin abrir la ficha (tablero, "Mover a" del menú, etiqueta de estado en la tabla).
 // Mismo flujo que la ficha: pregunta lo que haga falta (DialogoEtapa), completa la fecha de la etapa, lo anota
-// en la bitácora y propone la próxima acción y el aviso al cliente en un cartel flotante que no corre la pantalla.
+// en la bitácora, propone la próxima acción (en Iniciado la carga sola) y el aviso al cliente en un cartel flotante que no corre la pantalla.
 // Devuelve { mover(caso, estado), ui } — `ui` va una vez en la pantalla.
 export function useMoverCaso({ todosLosPas, onCasoLocal }) {
   const margenes = useMargenes();
-  const [sugerencia, setSugerencia] = useState(null); // { caso, estado, accion, avisar }
+  const cal = useCalendarioJudicial();
+  const [sugerencia, setSugerencia] = useState(null); // { caso, estado, accion, cargada, reemplaza, avisar }
   const [dialogo, setDialogo] = useState(null); // { caso, estado, plazoCompania }
   const [error, setError] = useState("");
 
@@ -36,14 +38,15 @@ export function useMoverCaso({ todosLosPas, onCasoLocal }) {
       if (plazo) cambios.plazo_pago = plazo;
     }
     Object.assign(cambios, delDialogo); // lo que se contestó pisa lo automático
+    const sugerida = accionAlCambiarEstado({ ...caso, ...cambios }, margenes || {}, cal.feriados);
+    if (sugerida.cargada) Object.assign(cambios, { proxima_accion: sugerida.accion.texto, proxima_accion_vence: sugerida.accion.vence });
     const actualizado = await guardar(caso, cambios);
     if (!actualizado) return;
     registrarAccion(caso.id, textoCambioEstado(caso.estado, estado, nota), { visiblePas: true });
     // La última oferta sin responder queda aceptada y, si no hay monto acordado, es ese
     if (estado === "esperando_pago") aceptarUltimaPendiente(caso.id).then(o => o && !Number(actualizado.monto_acordado) && guardar(actualizado, { monto_acordado: o.monto }));
-    const accion = accionSugerida(actualizado, margenes || {});
     const avisar = ESTADOS_CON_AVISO.includes(estado);
-    setSugerencia(accion || avisar ? { caso: actualizado, estado, accion, avisar } : null);
+    setSugerencia(sugerida.accion || avisar ? { caso: actualizado, estado, ...sugerida, avisar } : null);
   };
 
   const mover = async (caso, estado) => {
@@ -71,6 +74,7 @@ export function useMoverCaso({ todosLosPas, onCasoLocal }) {
                 const act = await guardar(sugerencia.caso, { proxima_accion: a.texto, proxima_accion_vence: a.vence });
                 if (act) setSugerencia(s => (s?.avisar ? { ...s, caso: act, accion: null } : null));
               }}
+              onQuitarAccion={async () => { if (await guardar(sugerencia.caso, { proxima_accion: null, proxima_accion_vence: null })) setSugerencia(null); }}
               avisoWhatsApp={<AvisarWhatsApp key={sugerencia.caso.id + sugerencia.estado} abiertoInicial caso={sugerencia.caso}
                 pasNombre={pasDe(sugerencia.caso)?.nombre || sugerencia.caso._pasNombre || ""} pasTelefono={(pasDe(sugerencia.caso)?.telefonos || [])[0] || ""}
                 onTelefonoCliente={v => guardar(sugerencia.caso, { telefono_asegurado: v }).then(act => act && setSugerencia(s => ({ ...s, caso: act })))}
