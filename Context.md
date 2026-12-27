@@ -147,6 +147,11 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Buscar la carpeta del caso en Google Drive (rama `claude/project-thread-ih3ulm`)
+*   **Ficha → Documentos** (botón "Buscar en Drive") y **menú del caso** ("Buscar carpeta en Drive"): abren la búsqueda de Drive con el nombre del asegurado, solo carpetas. Sirve en la compu y en el celular, con la cuenta de Google del estudio.
+*   Es una búsqueda y no un enlace a la carpeta: no se guarda ningún enlace ni hace falta permiso de Google. `linkBuscarEnDrive` en `utils/carpeta.js`. Sin SQL.
+*   **Sin probar:** cómo responde la app de Drive en el celular. Si no respeta la búsqueda, la alternativa es guardar el enlace de cada carpeta en una tabla que lea solo el administrador.
+
 ### 2026-12-27 — "Deshacer" también devuelve los datos del cobro (rama `claude/deshacer-cobrado`)
 *   En la ficha, "Deshacer" después de pasar a Cobrado volvía la etapa pero dejaba la fecha de cobro y el monto que cargó el diálogo: la indemnización seguía como pagada. Ahora vuelve a lo que había antes (`deshacer.previos` en `CasoUnificado.jsx`). No corrige los casos que ya quedaron así.
 
