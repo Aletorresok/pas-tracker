@@ -147,6 +147,14 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Recordatorios a PAS interesados: 10 días, 30 días y cada 3 meses (rama `claude/project-thread-k6boi4`)
+*   **Hoy → "Volver a escribirles"** (`dashboard/RecordatoriosPAS.jsx`): PAS que dijeron que les interesa y no derivaron ningún caso. "Escribirle" lo deja anotado y abre WhatsApp con el texto escrito; "Saltear" pasa al próximo; en el menú, "No recordarle más". Todo con "Deshacer". Las mismas filas están en Contactos → "Para recordar" (`prospeccion/FilasRecordatorio.jsx`).
+*   **Reglas** (`utils/recordatoriosPas.js`, prueba en `docs/plan-funciones/codigo/recordatoriosPas.test.mjs`): se cuenta desde el día que dijo que le interesa; nunca a menos de 10 días del último contacto. Se corta con dos seguidos sin contestar o si dijo que no. Un "Interesado" nuevo vuelve a empezar. Si pasaron 30 días y nunca se le recordó, va directo el segundo.
+*   **Con la lista de la tarde:** el recordatorio mandado aparece en "¿Qué te contestaron?". Hasta que se marque qué contestó, no se propone otro. Si contesta tarde, "Registrar contacto" → Interesado va en ese mismo recordatorio.
+*   **Textos:** uno por momento; el de cada 3 meses rota entre tres motivos. Se sacaron "El cliente no adelanta nada" y "No te vuelvo a escribir por esto". A quien recibió ese texto viejo no se le recuerda más, salvo que vuelva a quedar como Interesado.
+*   **Sin SQL:** códigos nuevos en `pas_historial.resultados`: `recordatorio_salteado` y `sin_recordatorios`. "Interesados" ya no incluye a quien después dijo que no.
+*   Probado en Chromium (compu y 360 px) con la base simulada.
+
 ### 2026-12-27 — Lista de la tarde: marcar qué contestó cada PAS (rama `claude/project-thread-kjwimx`)
 *   **Contactos → Sin contactar:** tocar WhatsApp registra el contacto solo (`handleWhatsAppPas`) y el PAS pasa a Contactados. Si no se pudo guardar, avisa y el PAS queda en la lista. En Contactados y PAS el botón solo abre el chat, para no pisar una respuesta ya marcada.
 *   **Hoy → "¿Qué te contestaron?"** (`dashboard/RespuestasPAS.jsx`, reglas en `utils/respuestasPas.js`): Interesado / No quiso / No respondió con un toque y "Deshacer". Los contactos de hoy aparecen desde las 14 (`HORA_LISTA_TARDE`); los de días anteriores sin marcar, a cualquier hora. Tocar el nombre abre "Registrar contacto"; en el menú, "No le escribí" borra ese contacto.

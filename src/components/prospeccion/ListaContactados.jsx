@@ -3,8 +3,8 @@ import AvisoDeshacer from "../ui/AvisoDeshacer.jsx";
 import { diasDesde } from "../../utils/formatters.js";
 import PASCard from "../PASCard.jsx";
 import Boton from "../ui/Boton.jsx";
-import Icono from "../ui/Icono.jsx";
-import { recordatorioPendiente, fueInteresado, recibioRecordatorio, textoRecordatorio, linkWhatsApp, DIAS_RECORDATORIO } from "../../utils/mensajes.js";
+import FilasRecordatorio from "./FilasRecordatorio.jsx";
+import { recordatorioPendiente, puedeRecordarse, fueInteresado, recibioRecordatorio, DIAS_PRIMERO, DIAS_SEGUNDO, MAX_SIN_RESPUESTA } from "../../utils/recordatoriosPas.js";
 
 const POR_TANDA = 40;
 export const ultimoContacto = (historial, id) => { const h = historial[id] || []; return h[h.length - 1]; };
@@ -14,19 +14,19 @@ export const ultimoContacto = (historial, id) => { const h = historial[id] || []
 const DIAS_DESCARTAR = 60;
 const paraDescartar = lista => {
   const ultimo = lista?.[lista.length - 1];
-  return !!ultimo?.fecha && diasDesde(ultimo.fecha) > DIAS_DESCARTAR && !fueInteresado(lista) && !recordatorioPendiente(lista);
+  return !!ultimo?.fecha && diasDesde(ultimo.fecha) > DIAS_DESCARTAR && !fueInteresado(lista);
 };
 
 // Contactados = con al menos un contacto, que no derivan ni están descartados
 export const FILTROS_CONTACTADOS = [
   { k: "contactados", l: "Contactados", test: (p, h, d, x) => h[p.id]?.length > 0 && !d[p.id] && !x[p.id] },
   { k: "interesados", l: "Interesados", test: (p, h, d, x) => fueInteresado(h[p.id]) && !d[p.id] && !x[p.id] },
-  { k: "recordar", l: "Para recordar", test: (p, h, d, x) => !!recordatorioPendiente(h[p.id]) && !d[p.id] && !x[p.id] },
+  { k: "recordar", l: "Para recordar", test: (p, h, d, x, casos) => puedeRecordarse(p, { derivadores: d, descartados: x, casos }) && !!recordatorioPendiente(h[p.id]) },
   { k: "descartar", l: "Para descartar", test: (p, h, d, x) => paraDescartar(h[p.id]) && !d[p.id] && !x[p.id] },
   { k: "descartados", l: "Descartados", test: (p, h, d, x) => !!x[p.id] },
 ];
 
-export default function ListaContactados({ pas, historial, derivadores, descartados, filtro, onContactar, onToggleDerivador, onToggleDescartado, onDescartarVarios, onRecordatorio }) {
+export default function ListaContactados({ pas, historial, derivadores, descartados, casos, filtro, onContactar, onToggleDerivador, onToggleDescartado, onDescartarVarios, onRecordatorio, onDeshacerRecordatorio }) {
   const [deshacer, setDeshacer] = useState(null); // ids recién descartados de una vez
   const cerrarAviso = useCallback(() => setDeshacer(null), []);
   const [busqueda, setBusqueda] = useState("");
@@ -41,11 +41,11 @@ export default function ListaContactados({ pas, historial, derivadores, descarta
     const fecha = p => ultimoContacto(historial, p.id)?.fecha || "";
     // sin contactos quedan al final en "más reciente" y al principio en "hace más tiempo"
     return pas
-      .filter(p => def.test(p, historial, derivadores, descartados))
+      .filter(p => def.test(p, historial, derivadores, descartados, casos))
       .filter(p => !q || (p.nombre || "").toLowerCase().includes(q) || (p.mail || "").toLowerCase().includes(q) || (p.telefonos || []).join(" ").includes(q))
       .sort((a, b) => orden === "nombre" ? (a.nombre || "").localeCompare(b.nombre || "")
         : orden === "antiguos" ? fecha(a).localeCompare(fecha(b)) : fecha(b).localeCompare(fecha(a)));
-  }, [pas, historial, derivadores, descartados, def, busqueda, orden]);
+  }, [pas, historial, derivadores, descartados, casos, def, busqueda, orden]);
 
   const chipOrden = (k, l) => (
     <button key={k} type="button" onClick={() => setOrden(k)} aria-pressed={orden === k}
@@ -83,28 +83,15 @@ export default function ListaContactados({ pas, historial, derivadores, descarta
           onDeshacer={() => onDescartarVarios(deshacer, false)} />
       )}
 
-      {filtro === "recordar" && lista.length > 0 ? (
-        <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "var(--r-md)", boxShadow: "var(--sh-1)", overflow: "hidden" }}>
-          {lista.slice(0, mostrar).map((p, i) => {
-            const r = recordatorioPendiente(historial[p.id]);
-            const wa = (p.telefonos || [])[0] ? linkWhatsApp(p.telefonos[0], textoRecordatorio(p.nombre)) : null;
-            return (
-              <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderTop: i ? "1px solid var(--border)" : "none", flexWrap: "wrap" }}>
-                <span style={{ flex: "1 1 200px", minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--text)" }}>{p.nombre || "Sin nombre"}</span>
-                  <span style={{ display: "block", fontSize: 12, color: "var(--muted)" }}>Interesado hace {r?.dias} días · no derivó</span>
-                </span>
-                {wa
-                  ? <a href={wa} target="_blank" rel="noreferrer" onClick={() => onRecordatorio?.(p)} className="btn-wa-grande" style={{ padding: "7px 12px", fontSize: 13 }}><Icono nombre="mensaje" size={14} /> Mandar recordatorio</a>
-                  : <span style={{ fontSize: 12, color: "var(--muted)" }}>Sin teléfono</span>}
-                <Boton tamaño="sm" variante="fantasma" onClick={() => onRecordatorio?.(p, { sinMandar: true })} title="Sale de la lista sin mandar nada">No mandar</Boton>
-              </div>
-            );
-          })}
+      {filtro === "recordar" && (
+        <div className={lista.length ? "tarjeta" : undefined} style={{ padding: lista.length ? "6px 14px 12px" : 0 }}>
+          <FilasRecordatorio lista={lista.slice(0, mostrar).map(p => ({ pas: p, recordatorio: recordatorioPendiente(historial[p.id]) }))}
+            historial={historial} onRecordatorio={onRecordatorio} onDeshacer={onDeshacerRecordatorio} onRegistrar={onContactar} />
         </div>
-      ) : lista.length === 0 ? (
+      )}
+      {lista.length === 0 ? (
         <div style={{ textAlign: "center", padding: 40, color: "var(--sub)", fontSize: 14 }}>No hay PAS en "{def.l}"{busqueda.trim() ? " con esa búsqueda" : ""}.</div>
-      ) : (
+      ) : filtro !== "recordar" && (
         <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "var(--r-md)", boxShadow: "var(--sh-1)", overflow: "hidden" }}>
           {lista.slice(0, mostrar).map(p => (
             <PASCard key={p.id} pas={p} historial={historial} derivadores={derivadores} descartados={descartados}
@@ -127,8 +114,8 @@ function AyudaRecordatorio({ pas, historial, derivadores }) {
   const derivaron = conRecordatorio.filter(p => derivadores[p.id]).length;
   return (
     <div style={{ fontSize: 13, color: "var(--sub)", background: "var(--card)", border: "1px solid var(--border)", borderRadius: "var(--r-sm)", padding: "10px 14px", lineHeight: 1.5 }}>
-      PAS que te dijeron que te iban a tener en cuenta y en {DIAS_RECORDATORIO} días no derivaron. Se les manda <b>un solo</b> recordatorio útil y después salen de la lista.
-      {conRecordatorio.length > 0 && <> De {conRecordatorio.length} {conRecordatorio.length === 1 ? "recordatorio enviado" : "recordatorios enviados"}, <b>{derivaron}</b> {derivaron === 1 ? "derivó" : "derivaron"}.</>}
+      PAS que te dijeron que te iban a tener en cuenta y todavía no derivaron. Aparecen a los {DIAS_PRIMERO} días, a los {DIAS_SEGUNDO} y después cada 3 meses. Si no contestan {MAX_SIN_RESPUESTA} seguidos o dicen que no, salen de la lista.
+      {conRecordatorio.length > 0 && <> De {conRecordatorio.length} {conRecordatorio.length === 1 ? "PAS con recordatorio" : "PAS con recordatorios"}, <b>{derivaron}</b> {derivaron === 1 ? "derivó" : "derivaron"}.</>}
     </div>
   );
 }

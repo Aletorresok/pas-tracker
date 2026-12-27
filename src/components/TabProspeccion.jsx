@@ -4,12 +4,12 @@ import ListaContactados, { FILTROS_CONTACTADOS } from "./prospeccion/ListaContac
 
 // Contactos y Contactados en una sola pestaña, con filtros arriba
 export default function TabProspeccion(props) {
-  const { pas, historial, derivadores, descartados } = props;
+  const { pas, historial, derivadores, descartados, casos } = props;
   const [filtro, setFiltro] = useState("sin_contactar");
 
   const conteos = useMemo(() => {
-    return Object.fromEntries(FILTROS_CONTACTADOS.map(f => [f.k, pas.filter(p => f.test(p, historial, derivadores, descartados)).length]));
-  }, [pas, historial, derivadores, descartados]);
+    return Object.fromEntries(FILTROS_CONTACTADOS.map(f => [f.k, pas.filter(p => f.test(p, historial, derivadores, descartados, casos)).length]));
+  }, [pas, historial, derivadores, descartados, casos]);
 
   const chip = (k, l, n) => {
     const activo = filtro === k;
