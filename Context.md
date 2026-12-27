@@ -147,6 +147,14 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Portal del PAS: los datos del siniestro se completan desde la denuncia
+*   **Derivar un caso** (`portal/NuevoCasoModal.jsx`): la documentación va primero. Si suben la denuncia, el certificado o la carta de franquicia en PDF, se leen en el navegador con los mismos lectores que la ficha (`utils/lectores/`, por ahora Provincia Seguros) y completan patente, fecha, compañía del tercero (solo si coincide una sola de la lista) y el resto de los datos. Un escaneo, una foto u otra compañía: se manda igual y los datos se cargan a mano.
+*   **Única pregunta:** si el titular del vehículo y el asegurado son la misma persona (obligatoria). Sí: nombre, DNI y teléfono salen de la denuncia. No: esos datos se cargan a mano, el asegurado va a `titular_poliza` y su DNI, teléfono y domicilio a `observaciones_siniestro`. El caso lleva siempre el nombre del titular (`asegurado`). Sin columnas nuevas.
+*   **Revisión antes de derivar:** `portal/DatosLeidos.jsx` muestra todo lo leído, con "Corregir". Lo escrito a mano no se pisa (avisa si no coincide), quitar un archivo quita sus datos y dos documentos con patentes distintas dan aviso.
+*   Lógica en `utils/denunciaPortal.js`; `proponer()` acepta la respuesta sobre el titular (la ficha del estudio no cambia).
+*   Falta definir a quién se le escribe y quién firma cuando son distintos: escritos y mensajes no cambian.
+*   Probado en Chromium con Supabase simulado y denuncias inventadas, compu y celular. No probado con una denuncia real en el portal.
+
 ### 2026-12-27 — Demo del portal: derivar, adjuntar y recorrido (rama `claude/project-thread-2sy48v`)
 *   **`/portal/demo`:** el caso que deriva el PAS aparece primero en "En curso", se pueden adjuntar archivos a cualquier caso y un recorrido de 5 pasos ("Ver el recorrido", `portal/RecorridoDemo.jsx`) muestra la cartera, un caso, la documentación, las estadísticas y termina en el formulario. En Cuenta, "Volver a empezar" borra lo probado.
 *   **Todo queda en la pestaña del navegador** (`sessionStorage` `portal-demo`, en `demoPortal.js`): los datos del caso y los nombres de los archivos, nunca su contenido. No escribe en la base ni manda mails; lo único que lee es `plazos_publicos` (las estadísticas, como antes).
