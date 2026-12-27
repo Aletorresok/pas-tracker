@@ -18,17 +18,36 @@ function generateCasoId() {
 }
 
 // ── HISTORIAL (insert individual) ─────────────────────────────────────────────
+// Devuelve el id de la fila si se guardó, o null
 export async function insertHistorialEntry(pasId, entry) {
   const row = {
+    id: generateUUID(),
     pas_id: parseInt(pasId, 10),
     fecha: entry.fecha || null,
     resultados: entry.resultados || [],
     nota: entry.nota || "",
     ts: entry.ts || Date.now(),
+    canal: entry.canal || null,
+    respuesta: entry.respuesta || null,
+    respuesta_fecha: entry.respuesta_fecha || null,
   };
   const { error } = await supabase.from("pas_historial").insert(row);
   if (error) console.error("[insertHistorialEntry] error:", error);
-  return !error;
+  return error ? null : row.id;
+}
+
+// Qué contestó el PAS (o deshacerlo): actualiza la fila del contacto. Devuelve true si se guardó.
+export async function actualizarHistorial(id, { resultados, respuesta, respuesta_fecha }) {
+  const { data, error } = await supabase.from("pas_historial").update({ resultados, respuesta, respuesta_fecha }).eq("id", id).select("id");
+  if (error) console.error("[actualizarHistorial] error:", error);
+  return !error && data?.length === 1;
+}
+
+// "No le escribí": borra el contacto que se registró solo al abrir WhatsApp (nunca uno con respuesta)
+export async function borrarContactoWhatsApp(id) {
+  const { data, error } = await supabase.from("pas_historial").delete().eq("id", id).eq("canal", "whatsapp").is("respuesta", null).select("id");
+  if (error) console.error("[borrarContactoWhatsApp] error:", error);
+  return !error && data?.length === 1;
 }
 
 // ── SAVE STORAGE ──────────────────────────────────────────────────────────────

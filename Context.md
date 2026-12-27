@@ -28,7 +28,7 @@
 
 **Pestañas del estudio**
 *   `TabDashboard.jsx` (**Hoy**) — título con lo que hay para hacer ("Tenés 3 para hoy y 9 atrasadas"), Documentación recibida, Nuevos del portal, dos columnas: Para hacer en lista compacta (izquierda) · Por cobrar + Agenda (derecha),. Sin KPIs (están en Finanzas y Análisis).
-    *   `dashboard/RecepcionHoy.jsx` · `NuevosPortal.jsx` · `ParaHacer.jsx` (una tarjeta por caso con todos sus pendientes, `TarjetaCaso.jsx`; grupos Para hoy · Atrasados (3 a la vista, el resto plegado) · Esta semana, y plegado "lo que viene después y sin plazo"; acciones rápidas Hecho + nueva acción, Posponer, Reiteré hoy) · `CobrosResumen.jsx` · `AgendaHoy.jsx` (14 días).
+    *   `dashboard/RecepcionHoy.jsx` · `NuevosPortal.jsx` · `RespuestasPAS.jsx` (lista de la tarde: qué contestó cada PAS) · `ParaHacer.jsx` (una tarjeta por caso con todos sus pendientes, `TarjetaCaso.jsx`; grupos Para hoy · Atrasados (3 a la vista, el resto plegado) · Esta semana, y plegado "lo que viene después y sin plazo"; acciones rápidas Hecho + nueva acción, Posponer, Reiteré hoy) · `CobrosResumen.jsx` · `AgendaHoy.jsx` (14 días).
 *   `TabCasos.jsx` (**Casos**) — embudo por etapa (filtra), chips (Activos, Todos, Datos faltantes, A quién le toca), "Ordenar por" (Qué sigue, Asegurado, Etapa, Monto) y la lista con la fila común (`ui/FilaAsunto.jsx`), igual en compu y celular. Botón **Papelera** (`casos/Papelera.jsx`: casos eliminados de los últimos 30 días con "Recuperar").
     *   `casos/FilaExpandida.jsx` — edición rápida con autoguardado (estado, próxima acción + plazo, DNI, mensaje al cliente, montos) + "Avisar por WhatsApp".
 *   `TabProspeccion.jsx` (**Contactos**; la clave interna sigue siendo `prospeccion`) — Sin contactar (orden por defecto: teléfono, alfanumérico; `TabContactos.jsx`, paginado en servidor), Contactados / Descartados (`prospeccion/ListaContactados.jsx`); fila `PASCard.jsx` con botón Registrar (y Mail si no tiene teléfono); registrar contacto `ContactModal.jsx`.
@@ -146,6 +146,14 @@
 - [ ] Faltan claves primarias/índices documentados en `schema.sql` (el export no los incluyó).
 
 ## 📝 Registro de Cambios
+
+### 2026-12-27 — Lista de la tarde: marcar qué contestó cada PAS (rama `claude/project-thread-kjwimx`)
+*   **Contactos → Sin contactar:** tocar WhatsApp registra el contacto solo (`handleWhatsAppPas`) y el PAS pasa a Contactados. Si no se pudo guardar, avisa y el PAS queda en la lista. En Contactados y PAS el botón solo abre el chat, para no pisar una respuesta ya marcada.
+*   **Hoy → "¿Qué te contestaron?"** (`dashboard/RespuestasPAS.jsx`, reglas en `utils/respuestasPas.js`): Interesado / No quiso / No respondió con un toque y "Deshacer". Los contactos de hoy aparecen desde las 14 (`HORA_LISTA_TARDE`); los de días anteriores sin marcar, a cualquier hora. Tocar el nombre abre "Registrar contacto"; en el menú, "No le escribí" borra ese contacto.
+*   **Sin SQL:** usa columnas de `pas_historial` que ya existían (SQL 25) y no se usaban: `canal`, `respuesta`, `respuesta_fecha`; "No respondió" queda en `resultados` (`no_respondio`) con `respuesta` vacía. Los contactos anteriores no tienen `canal`: no aparecen como pendientes.
+*   **Registrar contacto:** si había un WhatsApp sin marcar, Interesado o Deriva se guardan como respuesta a ese contacto (no suman otro). "Sigue en seguimiento" queda para la lista. Si falla el guardado, avisa y no cierra.
+*   Los contactos se vuelven a traer al volver a la app después de 2 minutos (`refrescarHistorial`): lo hecho en el celular a la mañana aparece en la compu a la tarde.
+*   "No quiso" no descarta al PAS. Los recordatorios a 10 días, 30 días y 3 meses van aparte.
 
 ### 2026-12-27 — Documentación faltante por caso, mirando la carpeta de la PC (SQL 55)
 *   **Qué hace:** se elige una sola vez la carpeta que contiene las de todos los casos (Hoy → "Falta documentación"). Con la app abierta en la compu, revisa qué archivos hay en la de cada caso en curso: si está el archivo, está el documento, no se tilda nada. Se actualiza sola cuando cambia la carpeta (`FileSystemObserver` si Chrome lo trae; si no, cada minuto y al volver a la ventana).

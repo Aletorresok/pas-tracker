@@ -1,5 +1,6 @@
 import { fmtDate, waLink, diasDesde } from "../utils/formatters.js";
 import { linkMailPresentacion, esMailEnviado } from "../utils/mensajes.js";
+import { respuestaDe } from "../utils/respuestasPas.js";
 import { alpha } from "../utils/theme.js";
 import Icono from "./ui/Icono.jsx";
 import Boton from "./ui/Boton.jsx";
@@ -44,10 +45,12 @@ async function mandarMail(x, onMail) {
   else window.location.href = link;
 }
 
-// Fila de un PAS en Contactos: resumen en una línea, detalle al tocar
-export default function PASCard({ pas, historial, derivadores, onContactar, onToggleDerivador, onToggleDescartado, descartados, expanded, onToggle, onMail, mailBloqueado }) {
+// Fila de un PAS en Contactos: resumen en una línea, detalle al tocar.
+// onWhatsApp(pas, tel): solo en "Sin contactar", para registrar el primer contacto al abrir el chat
+export default function PASCard({ pas, historial, derivadores, onContactar, onToggleDerivador, onToggleDescartado, descartados, expanded, onToggle, onMail, mailBloqueado, onWhatsApp }) {
   const contactos = historial[pas.id] || [];
   const ultimo = contactos[contactos.length - 1];
+  const respuesta = respuestaDe(ultimo);
   const esDerivador = !!derivadores[pas.id];
   const esDescartado = !!descartados?.[pas.id];
   const telefonos = pas.telefonos || [];
@@ -55,6 +58,7 @@ export default function PASCard({ pas, historial, derivadores, onContactar, onTo
   const menu = propsMenu(() => itemsPAS(pas, {
     abrir: { label: expanded ? "Cerrar detalle" : "Ver detalle", onClick: onToggle },
     contactar: onContactar,
+    escribir: onWhatsApp && (tel => { window.open(waLink(tel, pas.nombre), "_blank", "noopener"); onWhatsApp(pas, tel); }),
     mail: onMail && !mailBloqueado ? x => mandarMail(x, onMail) : undefined,
     derivador: onToggleDerivador && { activo: esDerivador, onToggle: onToggleDerivador },
     descartado: onToggleDescartado && { activo: esDescartado, onToggle: onToggleDescartado },
@@ -72,7 +76,7 @@ export default function PASCard({ pas, historial, derivadores, onContactar, onTo
           </span>
           <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 3, fontSize: 12, color: "var(--sub)" }}>
             <span className="num">{telefonos.length === 1 ? telefonos[0] : telefonos.length > 1 ? `${telefonos.length} teléfonos` : "Sin teléfono"}</span>
-            {ultimo && <span style={{ color: "var(--muted)" }}>{esMailEnviado(ultimo) ? "mail enviado" : "contactado"} {hace === 0 ? "hoy" : hace !== null ? `hace ${hace} d` : fmtDate(ultimo.fecha)}{contactos.length > 1 ? ` · ${contactos.length} veces` : ""}</span>}
+            {ultimo && <span style={{ color: "var(--muted)" }}>{esMailEnviado(ultimo) ? "mail enviado" : "contactado"} {hace === 0 ? "hoy" : hace !== null ? `hace ${hace} d` : fmtDate(ultimo.fecha)}{contactos.length > 1 ? ` · ${contactos.length} veces` : ""}{respuesta ? ` · ${respuesta.l.toLowerCase()}` : ""}</span>}
           </span>
         </button>
         {!esDescartado && (
@@ -85,7 +89,7 @@ export default function PASCard({ pas, historial, derivadores, onContactar, onTo
               <Icono nombre="mensaje" size={14} />Mail
             </button>)}
         {telefonos[0] && (
-          <a href={waLink(telefonos[0], pas.nombre)} target="_blank" rel="noreferrer" className="btn-wa" aria-label={`Escribir por WhatsApp a ${pas.nombre}`} title="WhatsApp">
+          <a href={waLink(telefonos[0], pas.nombre)} onClick={() => onWhatsApp?.(pas, telefonos[0])} target="_blank" rel="noreferrer" className="btn-wa" aria-label={`Escribir por WhatsApp a ${pas.nombre}`} title="WhatsApp">
             <Icono nombre="mensaje" size={18} />
           </a>
         )}
@@ -109,7 +113,7 @@ export default function PASCard({ pas, historial, derivadores, onContactar, onTo
                   {telefonos.map(t => (
                     <span key={t} style={{ display: "inline-flex", gap: 4 }}>
                       <a href={`tel:${t.replace(/\D/g, "")}`} className="num" style={{ color: "var(--text)", fontSize: 13, border: "1px solid var(--border)", borderRadius: "var(--r-xs)", padding: "2px 8px", textDecoration: "none", background: "var(--card)" }}>{t}</a>
-                      <a href={waLink(t, pas.nombre)} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: "var(--sub)", border: "1px solid var(--border)", borderRadius: "var(--r-xs)", padding: "2px 8px", textDecoration: "none", background: "var(--card)" }}>WhatsApp</a>
+                      <a href={waLink(t, pas.nombre)} onClick={() => onWhatsApp?.(pas, t)} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: "var(--sub)", border: "1px solid var(--border)", borderRadius: "var(--r-xs)", padding: "2px 8px", textDecoration: "none", background: "var(--card)" }}>WhatsApp</a>
                     </span>
                   ))}
                 </div>

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { aplanarCasos, tareasPendientes, cobrosPendientes } from "../utils/metricas.js";
-import { fechaLocalISO, sumarDias, DIAS_VENCIDO_GRAVE } from "../utils/formatters.js";
+import { fechaLocalISO, partesAR, sumarDias, DIAS_VENCIDO_GRAVE } from "../utils/formatters.js";
 import CobrosResumen from "./dashboard/CobrosResumen.jsx";
 import ParaHacer, { agruparPorCaso } from "./dashboard/ParaHacer.jsx";
 import NuevosPortal from "./dashboard/NuevosPortal.jsx";
 import ConsultasWeb from "./dashboard/ConsultasWeb.jsx";
+import RespuestasPAS from "./dashboard/RespuestasPAS.jsx";
+import { pendientesDeRespuesta } from "../utils/respuestasPas.js";
 import AgendaHoy from "./dashboard/AgendaHoy.jsx";
 import CintaSemana from "./dashboard/CintaSemana.jsx";
 import RecepcionHoy from "./dashboard/RecepcionHoy.jsx";
@@ -20,7 +22,7 @@ import { estadoInfo } from "../constants.js";
 
 // Hoy: lo que entró (documentación del cliente, casos del portal), lo que hay que hacer, la plata que falta entrar,
 // y la agenda. (Mi día, con la rutina, se sacó el 29/11: no se usaba.) Los números del estudio están en Finanzas y Análisis.
-export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], onCasoLocal, onIrA, onAbrirExpediente }) {
+export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], onCasoLocal, onIrA, onAbrirExpediente, historial = {}, derivadores = {}, descartados = {}, onResponderPas, onDeshacerRespuesta, onNoEscribi, onRegistrarPas }) {
   const todosLosPas = useMemo(() => [...pas, ...pasManuales], [pas, pasManuales]);
   const allCasos = useMemo(() => aplanarCasos(casos, todosLosPas), [casos, todosLosPas]);
   const margenes = useMargenes();
@@ -61,6 +63,15 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
   const nuevos = useMemo(() => allCasos
     .filter(c => c.origen === "portal" && !c.revisado_en)
     .sort((a, b) => String(b.created_at || b.fecha_derivacion || "").localeCompare(String(a.created_at || a.fecha_derivacion || ""))), [allCasos]);
+
+  // Lista de la tarde. El reloj la hace aparecer sola a las 14 si la app quedó abierta
+  const [ahora, setAhora] = useState(() => partesAR());
+  useEffect(() => {
+    const t = setInterval(() => setAhora(partesAR()), 60000);
+    return () => clearInterval(t);
+  }, []);
+  const sinRespuesta = useMemo(() => pendientesDeRespuesta({ pas: todosLosPas, historial, derivadores, descartados, hoy: ahora.fecha, minutos: ahora.minutos }),
+    [todosLosPas, historial, derivadores, descartados, ahora]);
 
   const [abierto, setAbierto] = useState(null); // { caso, pasId }
   const hoyISO = fechaLocalISO();
@@ -136,6 +147,11 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
             <span>Entró por el portal</span><b>{nuevos.length}</b>
           </button>
         )}
+        {sinRespuesta.length > 0 && (
+          <button type="button" aria-pressed={false} onClick={() => document.getElementById("hoy-respuestas")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            <span>Respuestas de PAS</span><b>{sinRespuesta.length}</b>
+          </button>
+        )}
         {documentacion.filas.length > 0 && (
           <button type="button" aria-pressed={false} onClick={() => document.getElementById("hoy-documentacion")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
             <span>Falta documentación</span><b>{documentacion.filas.length}</b>
@@ -147,6 +163,8 @@ export default function TabDashboard({ pas, casos, darkMode, pasManuales = [], o
 
       <div id="hoy-portal" style={{ scrollMarginTop: 24 }}><NuevosPortal casos={nuevos} onCasoLocal={onCasoLocal} onAbrir={c => setAbierto({ caso: c, pasId: c._pasId })} /></div>
       <ConsultasWeb todosLosPas={todosLosPas} onCasoLocal={onCasoLocal} onAbrir={(c, pasId) => setAbierto({ caso: c, pasId })} />
+
+      <RespuestasPAS lista={sinRespuesta} onResponder={onResponderPas} onDeshacer={onDeshacerRespuesta} onNoEscribi={onNoEscribi} onRegistrar={onRegistrarPas} />
 
       {/* Lo que hay que hacer y, al lado, la plata que falta entrar y la agenda */}
       <div className="dash-cols" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.9fr) minmax(0, 1fr)", gap: 20, alignItems: "start" }}>
