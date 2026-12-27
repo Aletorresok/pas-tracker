@@ -101,7 +101,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
     return () => { if (!document.querySelector(".ficha-lateral")) delete document.documentElement.dataset.ficha; };
   }, [ampliada]);
   const [estadoGuardado, setEstadoGuardado] = useState("guardado"); // guardado | pendiente | guardando | error
-  const [deshacer, setDeshacer] = useState(null); // { anterior, nuevo }
+  const [deshacer, setDeshacer] = useState(null); // { anterior, nuevo, previos }
   const [editarAccionId, setEditarAccionId] = useState(null); // movimiento tocado en Resumen: se edita en Bitácora
   const dirHandleRef = useRef(null);
 
@@ -276,7 +276,8 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
   // Esperando pago, Cobrado, Desistido y volver atrás preguntan antes (DialogoEtapa).
   const [dialogoEtapa, setDialogoEtapa] = useState(null); // estado al que se quiere pasar
   const aplicarEstado = (nuevo, { cambios = {}, nota = "" } = {}) => {
-    if (["cobrado", "desistido"].includes(nuevo)) setDeshacer({ anterior: formData.estado, nuevo });
+    // previos: lo que había en los datos que cargó el diálogo (ej.: fecha de cobro), para que Deshacer también los devuelva
+    if (["cobrado", "desistido"].includes(nuevo)) setDeshacer({ anterior: formData.estado, nuevo, previos: Object.fromEntries(Object.keys(cambios).map(k => [k, formData[k]])) });
     notaEstadoRef.current = nota;
     handleFormChange("estado", nuevo);
     notaEstadoRef.current = "";
@@ -415,7 +416,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
               {deshacer && (
                 <div role="status" style={{ marginTop: 10, display: "inline-flex", gap: 12, alignItems: "center", background: "var(--text)", color: "var(--bg)", borderRadius: "var(--r-sm)", padding: "6px 12px", fontSize: 13 }}>
                   Estado cambiado a {ESTADOS_CASO.find(e => e.key === deshacer.nuevo)?.label}
-                  <button type="button" onClick={() => { handleFormChange("estado", deshacer.anterior); if (deshacer.nuevo === "cobrado") setSugerencia(null); setDeshacer(null); }}
+                  <button type="button" onClick={() => { handleFormChange("estado", deshacer.anterior); setFormData(prev => ({ ...prev, ...deshacer.previos })); if (deshacer.nuevo === "cobrado") setSugerencia(null); setDeshacer(null); }}
                     style={{ background: "none", border: "none", color: "var(--accent)", fontWeight: 700, cursor: "pointer", padding: 0, fontSize: 13 }}>Deshacer</button>
                 </div>
               )}

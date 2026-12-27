@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { TIPOS_EVENTO, tipoEvento, armarInicio, fechaDe, horaDe, describirCuando, linkGoogleCalendar, abrirGoogleCalendar, eventosDelCaso, guardarEvento, borrarEvento } from "../../utils/agenda.js";
 import { fechaLocalISO } from "../../utils/formatters.js";
+import { plantillasCliente } from "../../utils/mensajes.js";
+import AvisarWhatsApp from "./AvisarWhatsApp.jsx";
 import Boton from "../ui/Boton.jsx";
 import Icono from "../ui/Icono.jsx";
 
@@ -10,13 +12,14 @@ const AVANZADOS = ["en_mediacion", "en_juicio", "esperando_pago", "cobrado", "de
 
 // Agenda del caso: llamadas, mediaciones, audiencias, vencimientos. Cada evento con "Agregar a Google Calendar";
 // al agendar una llamada, Google Calendar se abre solo con todo cargado.
-export default function AgendaCaso({ casoId, caso, onChange, Th }) {
+export default function AgendaCaso({ casoId, caso, pasNombre, pasTelefono, onChange, onEnviado, Th }) {
   const [eventos, setEventos] = useState(null);
   const [form, setForm] = useState(null); // null = cerrado; { ...VACIO, id? }
   const [pasarAMediacion, setPasarAMediacion] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [borrando, setBorrando] = useState(null);
+  const [resumiendo, setResumiendo] = useState(null); // llamada de la que se está mandando el resumen
   const [aviso, setAviso] = useState(""); // qué falta hacer en Google Calendar después de guardar una llamada
 
   const [falla, setFalla] = useState(false);
@@ -66,19 +69,29 @@ export default function AgendaCaso({ casoId, caso, onChange, Th }) {
   const etiqueta = { display: "block", fontSize: 12, color: Th.sub, marginBottom: 4 };
   const link = { background: "none", border: "none", color: "var(--accent-ink)", fontWeight: 600, fontSize: 13, cursor: "pointer", padding: 0 };
 
+  // Pasada la hora de la llamada, ofrece mandarle al cliente lo hablado (mientras el reclamo no tenga ofrecimiento)
+  const ofreceResumen = plantillasCliente(caso).some(p => p.k === "post_llamada");
+  const conResumen = e => e.tipo === "llamada" && ofreceResumen && new Date(e.inicio) <= new Date();
+
   const fila = (e, pasado) => (
-    <div key={e.id} style={{ padding: "9px 0", borderTop: `1px solid ${Th.border}`, display: "flex", flexDirection: "column", gap: 4, opacity: pasado ? 0.65 : 1 }}>
+    <div key={e.id} style={{ padding: "9px 0", borderTop: `1px solid ${Th.border}`, display: "flex", flexDirection: "column", gap: 4, opacity: pasado && resumiendo !== e.id ? 0.65 : 1 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
         <span style={{ fontSize: 14, fontWeight: 600, color: Th.text }}>{tipoEvento(e.tipo)}</span>
         <span className="num" style={{ fontSize: 13, color: pasado ? Th.muted : "var(--accent-ink)", fontWeight: 600, whiteSpace: "nowrap" }}>{describirCuando(e.inicio)}</span>
       </div>
       {(e.lugar || e.notas) && <div style={{ fontSize: 12, color: Th.sub }}>{[e.lugar, e.notas].filter(Boolean).join(" · ")}</div>}
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", fontSize: 13 }}>
+        {conResumen(e) && resumiendo !== e.id && <button type="button" onClick={() => setResumiendo(e.id)} style={link}>Mandarle lo hablado</button>}
         {e.link && <a href={e.link} target="_blank" rel="noreferrer" style={{ ...link, textDecoration: "none" }}>Unirse →</a>}
         {!pasado && <a href={linkGoogleCalendar(e, caso)} target="_blank" rel="noreferrer" style={{ ...link, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}><Icono nombre="agregar" size={13} />Google Calendar</a>}
         <button type="button" onClick={() => editar(e)} style={{ ...link, color: Th.sub, fontWeight: 500 }}>Editar</button>
         <button type="button" onClick={() => borrar(e)} onBlur={() => setBorrando(null)} style={{ ...link, color: borrando === e.id ? "var(--bad)" : Th.muted, fontWeight: borrando === e.id ? 600 : 500 }}>{borrando === e.id ? "¿Borrar? Tocá de nuevo" : "Borrar"}</button>
       </div>
+      {conResumen(e) && resumiendo === e.id && (
+        <AvisarWhatsApp caso={{ ...caso, id: casoId }} pasNombre={pasNombre} pasTelefono={pasTelefono} abiertoInicial plantillaInicial="post_llamada"
+          onTelefonoCliente={v => onChange("telefono_asegurado", v)} onUsarComoMensaje={t => onChange("mensaje_cliente", t)}
+          onEnviado={onEnviado} onCerrar={() => setResumiendo(null)} />
+      )}
     </div>
   );
 

@@ -59,6 +59,7 @@ const diaMes = (iso) => fmtDate(iso).slice(0, String(iso).startsWith(String(new 
 const monto = (v) => (Number(v) > 0 ? fmtMoney(Number(v)) : "");
 
 // Plantillas para el cliente. `cuerpo` es lo que puede quedar como "Mensaje del estudio" en el portal.
+// `si`: la plantilla se ofrece solo cuando corresponde (sin `si`, siempre)
 export const PLANTILLAS_CLIENTE = [
   {
     k: "primer_contacto", l: "Primer contacto",
@@ -66,6 +67,20 @@ export const PLANTILLAS_CLIENTE = [
     // Solo se presenta y busca la llamada: los documentos se piden después, con "Pedir documentación".
     // Si falta el productor, la fecha o la compañía, la frase se arma sin ese dato.
     texto: (c, x) => `Hola, ¿cómo estás? Soy Alexis Torres Gaveglio, abogado. ${x.pasNombre ? `${primerNombreProductor(x.pasNombre)} me pasó tu caso` : "Me pasaron tu caso"} por el siniestro${c.fecha_siniestro ? ` del ${diaMes(c.fecha_siniestro)}` : ""} y me voy a encargar del reclamo${c.compania_aseguradora ? ` ante ${c.compania_aseguradora}` : ""}.\n\nMe gustaría que agendemos una llamada para que me cuentes cómo fue el siniestro y explicarte cómo sigue el reclamo. ¿Te queda bien que hablemos hoy? Si no, decime qué día y horario te viene mejor.`,
+  },
+  {
+    // Deja por escrito lo que se habló: plazos, quién decide y qué se paga en una mediación.
+    // Sin `cuerpo` a propósito: nombra costos, así que no se ofrece como "Mensaje del estudio" (lo leería el PAS).
+    // Sin montos: el costo de la mediación cambia según la jurisdicción.
+    k: "post_llamada", l: "Después de la llamada", si: c => ["doc_pendiente", "iniciado", "reclamado"].includes(c.estado),
+    texto: (c, x) => [
+      `Hola${nombreCliente(c) ? ` ${nombreCliente(c)}` : ""}, te dejo por escrito lo que hablamos, así lo tenés a mano.`,
+      `*Plazos:* el primer ofrecimiento de ${cia(c)} suele llegar entre 2 semanas y un mes después de presentar el reclamo. Si hay acuerdo, el pago suele demorar unos ${Number(x?.plazoPagoDias) || 30} días desde la firma. En total, calculá no menos de 2 o 3 meses. Son tiempos estimados, porque dependen de la compañía.`,
+      "*Quién decide:* cada ofrecimiento te lo paso con mi opinión, y vos decidís si lo aceptás o no.",
+      "*Mediación:* si no llegamos a un acuerdo, una opción es ir a mediación. En ese caso, las cartas documento y el honorario del mediador los pagás vos. El costo cambia según la jurisdicción: antes de empezar te lo paso y decidís si querés avanzar.",
+      "Cualquier duda, escribime por acá.",
+      FIRMA,
+    ].join("\n\n"),
   },
   {
     k: "documentacion", l: "Pedir documentación",
@@ -92,6 +107,8 @@ export const PLANTILLAS_CLIENTE = [
     cuerpo: (c) => `Podés ver cómo va tu reclamo cuando quieras en ${linkVistaCliente(c.patente)} (con tu patente y los últimos 3 números de tu DNI).`,
   },
 ];
+
+export const plantillasCliente = c => PLANTILLAS_CLIENTE.filter(p => !p.si || p.si(c));
 
 // Qué contar según el estado, para el PAS
 const NOVEDAD_POR_ESTADO = {
