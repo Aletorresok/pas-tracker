@@ -147,6 +147,13 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Portal del PAS: ya no recibe honorarios ni próxima acción (SQL 51 y 52)
+*   El portal pedía la fila entera de `pas_casos`: no mostraba honorarios, próxima acción ni notas, pero llegaban al navegador. Ahora pide `casos_portal()` (SQL 51), que devuelve solo la lista de datos que el PAS puede ver. **Para mostrar un dato nuevo en el portal hay que sumarlo a esa función.**
+*   `comision_por_pagar` se calcula en la base (mismo criterio que `comisionPorPagar`), así no viajan las fechas ni el estado de los honorarios. La comisión del PAS se sigue viendo igual.
+*   Los permisos de movimientos y agenda del PAS pasan por `mis_casos()`. Al derivar un caso, el id se genera en el navegador (el PAS puede cargar, no leer la tabla).
+*   Se sacó `useRealtimeCasos`: la publicación de tiempo real de Supabase no tiene ninguna tabla (visto el 27/12), así que no hacía nada.
+*   **Orden: SQL 51 → publicar la app → SQL 52** (borra el permiso `pas_ve_sus_casos`). SQL 51 ✅ ejecutado en producción el 2026-12-27; el 52, apenas se publique la app (control: no tiene que existir el permiso `pas_ve_sus_casos`).
+
 ### 2026-12-27 — Primer contacto con el cliente: presentarse y coordinar una llamada (rama `claude/project-thread-m3uxa8`)
 *   Plantilla "Primer contacto" (`utils/mensajes.js`) con el texto que usa Alexis: quién es, qué PAS pasó el caso, fecha del siniestro (día/mes; con año si no es del año en curso) y compañía, y propone hablar hoy. Si falta un dato, la frase se arma sin él.
 *   Ya no pide documentos ni trae el link a la vista del cliente: eso queda en "Pedir documentación". Se ajustó el texto del aviso "Presentate al cliente" (`ResumenCaso.jsx`).

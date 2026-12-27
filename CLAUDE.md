@@ -70,6 +70,8 @@ src/
 
 Los datos de una compañía se leen siempre del directorio (`utils/companias.js`: `useDirectorio`, `fichaDe`, `nombreLegal`, `domicilioDe`) y la ficha se abre desde cualquier lado con `abrirCompania(nombre)`.
 
+El portal del PAS no lee `pas_casos`: usa la función `casos_portal()` (SQL 51), que devuelve solo lo que puede ver. Un dato nuevo del portal se suma ahí.
+
 En `pas_casos` usar siempre `patente` y `compania_aseguradora` (las columnas `dominio` y `compania` son legacy, no usarlas).
 Migraciones SQL manuales en `sql/` (se corren a mano en el SQL Editor de Supabase). Mantener `Context.md` actualizado con cada cambio.
 
