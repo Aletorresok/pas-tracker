@@ -14,7 +14,7 @@ import AvisoEstadoCliente, { EtiquetaMensajeCliente, VistaPreviaMensaje, AvisoPr
 const num = v => Number(String(v ?? "").replace(/[^\d.-]/g, "")) || 0;
 
 // Pestaña "Resumen": lo que se mira todos los días
-export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro, pasNombre, pasTelefono, tercero_contacto, formData, onChange, acciones, onCrearAccion, onEditarAccion, irA, Th }) {
+export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro, pasNombre, pasTelefono, tercero_contacto, formData, onChange, onCobro, acciones, onCrearAccion, onEditarAccion, irA, Th }) {
   const [copiado, setCopiado] = useState(false);
   const [presentando, setPresentando] = useState(false);
   // Presentarse al cliente apenas llega el caso: el mensaje busca coordinar una llamada
@@ -139,7 +139,7 @@ export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro,
           <b className="num" style={{ color: "var(--accent-ink)", fontSize: 16 }}>{num(formData.monto_cobro_yo) ? fmtMoney(num(formData.monto_cobro_yo)) : "—"}</b>
         </div>
         {(["esperando_pago", "cobrado"].includes(formData.estado) || formData.fecha_cobro || formData.fecha_cobro_honorarios)
-          ? <SeccionPagos formData={formData} onChange={onChange} Th={Th} compacto />
+          ? <SeccionPagos formData={formData} onChange={onChange} onCobro={onCobro} Th={Th} compacto />
           : estadoHonorarios(formData) === "FACTURADO" && <div style={{ fontSize: 12, color: Th.muted, marginTop: 4 }}>Honorarios: facturados</div>}
       </div>
       </div>

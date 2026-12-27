@@ -27,6 +27,7 @@ import { fechasAlCambiarEstado, textoCambioEstado, accionAlCambiarEstado, ESTADO
 import DialogoEtapa from "./components/caso/DialogoEtapa.jsx";
 import { registrarAccion } from "./utils/storage.js";
 import { registrarCambioOfrecimiento, cargarCompania, cargarComisiones, comisionPara, aceptarUltimaPendiente } from "./utils/ofertas.js";
+import { avisoDeCobro } from "./utils/mensajes.js";
 import { useMargenes } from "./utils/margenes.js";
 import { useCalendarioJudicial } from "./hooks/useCalendarioJudicial.js";
 import { estadoHonorarios } from "./utils/metricas.js";
@@ -218,7 +219,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
   // Al cambiar de estado: completa la fecha de la etapa, lo anota en la bitácora y sugiere la próxima acción (en Iniciado la carga sola)
   const margenes = useMargenes();
   const cal = useCalendarioJudicial(); // feriados, para el vencimiento de "Reclamar novedades"
-  const [sugerencia, setSugerencia] = useState(null); // { estado, accion, cargada, reemplaza, avisar }
+  const [sugerencia, setSugerencia] = useState(null); // { estado, accion, cargada, reemplaza, avisar, cobro }
   const [versionOfertas, setVersionOfertas] = useState(0); // recarga el historial de ofertas
   const [versionAuditoria, setVersionAuditoria] = useState(0);
   const [novedades, setNovedades] = useState(false); // SQL 35: la bitácora puede marcar movimientos para el cliente
@@ -260,6 +261,17 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
     setEstadoGuardado("pendiente");
   };
 
+  // Al anotar un cobro, el mensaje de cierre va en el mismo cartel: se suma al del cambio de etapa si lo hubo.
+  // Si el del cliente quedó sin mandar (se tildaron los dos cobros seguidos), sigue ese: al PAS se le avisa desde ahí.
+  // Al destildar se cierra, para no ofrecer un mensaje que ya no es cierto.
+  const ofrecerAvisoCobro = cobrado => {
+    if (!cobrado) { setSugerencia(null); return; }
+    const anterior = sugerencia?.cobro;
+    const cobro = anterior?.para === "cliente" && !anterior.enviado ? anterior : cobrado.aviso;
+    if (cobro) setSugerencia(s => ({ ...(cobrado.cambioEstado ? s : null), cobro, avisar: true }));
+    else if (anterior && !cobrado.cambioEstado) setSugerencia(null);
+  };
+
   // Cambiar estado desde la línea de etapas; Cobrado/Desistido se pueden deshacer 6 s.
   // Esperando pago, Cobrado, Desistido y volver atrás preguntan antes (DialogoEtapa).
   const [dialogoEtapa, setDialogoEtapa] = useState(null); // estado al que se quiere pasar
@@ -270,6 +282,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
     notaEstadoRef.current = "";
     // Después del cambio de estado, así pisan las fechas que completa solo
     if (Object.keys(cambios).length) setFormData(prev => ({ ...prev, ...Object.fromEntries(Object.entries(cambios).map(([k, v]) => [k, v ?? ""])) }));
+    if (nuevo === "cobrado") ofrecerAvisoCobro({ aviso: avisoDeCobro(formData, { ...formData, ...cambios, estado: nuevo }), cambioEstado: true });
   };
   const cambiarEstado = (nuevo) => {
     if (nuevo === formData.estado) return;
@@ -402,16 +415,16 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
               {deshacer && (
                 <div role="status" style={{ marginTop: 10, display: "inline-flex", gap: 12, alignItems: "center", background: "var(--text)", color: "var(--bg)", borderRadius: "var(--r-sm)", padding: "6px 12px", fontSize: 13 }}>
                   Estado cambiado a {ESTADOS_CASO.find(e => e.key === deshacer.nuevo)?.label}
-                  <button type="button" onClick={() => { handleFormChange("estado", deshacer.anterior); setDeshacer(null); }}
+                  <button type="button" onClick={() => { handleFormChange("estado", deshacer.anterior); if (deshacer.nuevo === "cobrado") setSugerencia(null); setDeshacer(null); }}
                     style={{ background: "none", border: "none", color: "var(--accent)", fontWeight: 700, cursor: "pointer", padding: 0, fontSize: 13 }}>Deshacer</button>
                 </div>
               )}
               {sugerencia && (
                 <div style={{ marginTop: 10 }}>
-                  <SugerenciaEstado key={sugerencia.estado} sugerencia={sugerencia} onCerrar={() => setSugerencia(null)}
+                  <SugerenciaEstado key={`${sugerencia.estado}-${sugerencia.cobro?.plantilla}`} sugerencia={sugerencia} onCerrar={() => setSugerencia(null)}
                     onUsarAccion={a => { handleFormChange("proxima_accion", a.texto); handleFormChange("proxima_accion_vence", a.vence); setSugerencia(s => (s?.avisar ? { ...s, accion: null } : null)); }}
                     onQuitarAccion={() => { handleFormChange("proxima_accion", ""); handleFormChange("proxima_accion_vence", ""); setSugerencia(null); }}
-                    avisoWhatsApp={<AvisarWhatsApp key={sugerencia.estado} abiertoInicial caso={{ ...caso, ...formData }} pasNombre={pasNombre || ""} pasTelefono={pasTelefono}
+                    avisoWhatsApp={<AvisarWhatsApp abiertoInicial onEnviado={({ para }) => para === "cliente" && setSugerencia(s => (s?.cobro ? { ...s, cobro: { ...s.cobro, enviado: true } } : s))} paraInicial={sugerencia.cobro?.para} plantillaInicial={sugerencia.cobro?.plantilla} caso={{ ...caso, ...formData }} pasNombre={pasNombre || ""} pasTelefono={pasTelefono}
                       onTelefonoCliente={v => handleFormChange("telefono_asegurado", v)} onUsarComoMensaje={t => handleFormChange("mensaje_cliente", t)} />} />
                 </div>
               )}
@@ -435,7 +448,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
             style={{ padding: 20, ...propsDeslizar.style, ...(dx ? { transform: `translateX(${dx}px)`, transition: "none" } : null) }}>
             {/* Todas las pestañas quedan montadas (ocultas) para no perder la carpeta local vinculada */}
             <div {...panel("resumen")}>
-              <ResumenCaso recepcionNuevos={recepcion.length} casoId={caso.id} nroSiniestro={caso.nro_siniestro} pasNombre={pasNombre} pasTelefono={pasTelefono} tercero_contacto={caso.tercero_contacto} formData={formData} onChange={handleFormChange} acciones={acciones} onCrearAccion={handleCrearAccion} onEditarAccion={a => { setPestana("bitacora"); setEditarAccionId(a.id); }} irA={setPestana} Th={Th} />
+              <ResumenCaso recepcionNuevos={recepcion.length} casoId={caso.id} nroSiniestro={caso.nro_siniestro} pasNombre={pasNombre} pasTelefono={pasTelefono} tercero_contacto={caso.tercero_contacto} formData={formData} onChange={handleFormChange} onCobro={ofrecerAvisoCobro} acciones={acciones} onCrearAccion={handleCrearAccion} onEditarAccion={a => { setPestana("bitacora"); setEditarAccionId(a.id); }} irA={setPestana} Th={Th} />
             </div>
             <div {...panel("datos")}>
               <SeccionInfo formData={formData} onChange={handleFormChange} darkMode={darkMode} Th={Th} companias={companias} onAgregarCompania={onAgregarCompania} />
@@ -445,7 +458,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
             <div {...panel("montos")}>
               {/* Arriba lo que corresponde a la etapa: en reclamo, montos y ofertas; con acuerdo, pagos, factura y resultado */}
               {enCobro ? <>
-                <SeccionPagos formData={formData} onChange={handleFormChange} Th={Th} />
+                <SeccionPagos formData={formData} onChange={handleFormChange} onCobro={ofrecerAvisoCobro} Th={Th} />
                 <SeccionMontos formData={formData} onChange={handleFormChange} Th={Th} pctComision={pctComision} />
                 <SeccionHonorarios formData={formData} onChange={handleFormChange} Th={Th} />
                 {caso.id && <ResultadoCaso caso={caso} formData={formData} setToast={setToast} Th={Th} />}
@@ -456,7 +469,7 @@ export default function CasoUnificado({ caso: casoProp, pasId, pasNombre, pasTel
                 <SeccionMontos formData={formData} onChange={handleFormChange} Th={Th} pctComision={pctComision} />
                 <HistorialOfertas key={versionOfertas} casoId={caso.id} formData={{ ...caso, ...formData }} onChange={handleFormChange} onBitacora={cargarAcciones} Th={Th} />
                 <Plegable titulo="Pagos, factura y resultado" Th={Th}>
-                  <SeccionPagos formData={formData} onChange={handleFormChange} Th={Th} />
+                  <SeccionPagos formData={formData} onChange={handleFormChange} onCobro={ofrecerAvisoCobro} Th={Th} />
                   <SeccionHonorarios formData={formData} onChange={handleFormChange} Th={Th} />
                   {caso.id && <ResultadoCaso caso={caso} formData={formData} setToast={setToast} Th={Th} />}
                 </Plegable>
