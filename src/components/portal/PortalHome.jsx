@@ -1,7 +1,6 @@
 import NuevoCasoModal from "./NuevoCasoModal.jsx";
-import { useState, useEffect, useCallback, Component } from "react";
+import { useState, useEffect, Component } from "react";
 import { supabase } from "../../supabase.js";
-import { useRealtimeCasos } from "../../hooks/useRealtimeSync.js";
 import { ESTADOS_CASO, fmtDate, fmtMoney, theme } from "./portalTheme.js";
 import PortalCasoCard, { queSigue } from "./PortalCasoCard.jsx";
 import EstadoPill from "../ui/EstadoPill.jsx";
@@ -13,7 +12,7 @@ import GraficoCompanias from "../GraficoCompanias.jsx";
 import PreguntasDemo from "./PreguntasDemo.jsx";
 import Logo from "../ui/Logo.jsx";
 import Ilustracion from "../ui/Ilustracion.jsx";
-import { plazosRespuesta, comisionPagada, comisionPorPagar } from "../../utils/metricas.js";
+import { plazosRespuesta, comisionPagada } from "../../utils/metricas.js";
 import { fechaPagoEstimada, explicacionEtapaPas } from "../../utils/vistaCliente.js";
 import { diaDeAccion, fechaLocalISO, fechaEnDias, primerNombre, nombrePropio } from "../../utils/formatters.js";
 import { linkWhatsApp, TELEFONO_ESTUDIO } from "../../utils/mensajes.js";
@@ -40,7 +39,6 @@ const DEMO_CASO = {
   fecha_ultimo_movimiento: fechaLocalISO(),
   monto_ofrecimiento: "",
   monto_cobro_asegurado: "",
-  monto_cobro_yo: "",
   monto_comision_pas: "",
   nota: "Este es un caso de ejemplo.",
   mensaje_cliente: "El reclamo ya fue ingresado a la compañía.",
@@ -126,13 +124,9 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
       
       // El admin (tabla pas_admins) ve todos los casos; cada PAS, solo los suyos
       const { data: esAdmin } = await supabase.rpc("es_admin");
-      let queryCasos = supabase.from("pas_casos").select("*");
-      if (esAdmin !== true) {
-        queryCasos = queryCasos.eq("pas_id", link.pas_id);
-      } else {
-        queryCasos = queryCasos.order("created_at", { ascending: false }); 
-      }
-      const { data: casosData, error: casosErr } = await queryCasos;
+      // casos_portal (SQL 51) devuelve solo los datos que el PAS puede ver: ni honorarios, ni próxima acción, ni notas del estudio.
+      // El portal no lee pas_casos directo: para mostrar un dato nuevo hay que sumarlo a esa función.
+      const { data: casosData, error: casosErr } = await supabase.rpc("casos_portal");
       if (casosErr) throw casosErr;
 
       // Si todavía no se corrió el SQL 49, simplemente no aparecen
@@ -140,7 +134,7 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
 
       if (casosData?.length) {
         const casoIds = casosData.map(c => c.id);
-        const { data: accionesData } = await supabase.from("acciones").select("*").eq("visible_pas", true).in("caso_id", casoIds).order("fecha", { ascending: false });
+        const { data: accionesData } = await supabase.from("acciones").select("caso_id, descripcion, fecha").eq("visible_pas", true).in("caso_id", casoIds).order("fecha", { ascending: false });
         const accionesPorCaso = {};
         (accionesData || []).forEach(a => {
           if (!accionesPorCaso[a.caso_id]) accionesPorCaso[a.caso_id] = [];
@@ -174,26 +168,10 @@ export default function PortalHome({ session, onLogout, dark, onToggleDark, demo
     });
   }, [session, demo, intento]);
 
-  const handleRealtimeUpdate = useCallback((casoActualizado, evento) => {
-    if (!casoActualizado?.id) return;
-    if (evento === "DELETE") { setCasos(prev => prev.filter(c => c.id !== casoActualizado.id)); return; }
-    setCasos(prev => {
-      const index = prev.findIndex(c => c.id === casoActualizado.id);
-      if (index !== -1) {
-        const nuevo = [...prev];
-        nuevo[index] = { ...casoActualizado, movimientos: prev[index].movimientos };
-        return nuevo;
-      }
-      return [...prev, casoActualizado];
-    });
-  }, []);
-
-  useRealtimeCasos(pasId, handleRealtimeUpdate);
-
   const casosCobrados  = casos.filter(c => c.estado === "cobrado");
   const comisionTotal  = casos.filter(c => !c._demo && comisionPagada(c)).reduce((s, c) => s + (Number(c.monto_comision_pas) || 0), 0);
   // Ya cobrada por el estudio y todavía no pagada al PAS
-  const comisionPendiente = casos.filter(c => !c._demo && comisionPorPagar(c)).reduce((s, c) => s + (Number(c.monto_comision_pas) || 0), 0);
+  const comisionPendiente = casos.filter(c => !c._demo && c.comision_por_pagar).reduce((s, c) => s + (Number(c.monto_comision_pas) || 0), 0);
   const totalCobrado   = casosCobrados.reduce((s, c) => s + (Number(c.monto_cobro_asegurado) || 0), 0);
   // Cuánto suele tardar cada compañía en ofrecer (datos de todo el estudio, sin nombres)
   // Con el nombre de la lista de compañías, así "Sancor Seguros" de las estadísticas y "Sancor" de la tarjeta son la misma

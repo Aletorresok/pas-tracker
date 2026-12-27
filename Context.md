@@ -147,6 +147,13 @@
 
 ## 📝 Registro de Cambios
 
+### 2026-12-27 — Portal del PAS: ya no recibe honorarios ni próxima acción (SQL 51 y 52)
+*   El portal pedía la fila entera de `pas_casos`: no mostraba honorarios, próxima acción ni notas, pero llegaban al navegador. Ahora pide `casos_portal()` (SQL 51), que devuelve solo la lista de datos que el PAS puede ver. **Para mostrar un dato nuevo en el portal hay que sumarlo a esa función.**
+*   `comision_por_pagar` se calcula en la base (mismo criterio que `comisionPorPagar`), así no viajan las fechas ni el estado de los honorarios. La comisión del PAS se sigue viendo igual.
+*   Los permisos de movimientos y agenda del PAS pasan por `mis_casos()`. Al derivar un caso, el id se genera en el navegador (el PAS puede cargar, no leer la tabla).
+*   Se sacó `useRealtimeCasos`: la publicación de tiempo real de Supabase no tiene ninguna tabla (visto el 27/12), así que no hacía nada.
+*   **Orden: SQL 51 → publicar la app → SQL 52** (borra el permiso `pas_ve_sus_casos`). ⏳ Pendientes de correr.
+
 ### 2026-12-05 — Ficha: pasar al caso anterior / siguiente (rama `deslizar-fichas`, sale de `celular`)
 *   **Flechas "‹ 2 de 5 ›"** en el encabezado de la ficha del caso, **Alt + ← / →** en la compu (fuera de los campos; frena el "atrás" del navegador) y **deslizar** en el celular (más de 80 px, con una pista al costado que dice a qué caso pasa). Lógica en `caso/NavegarCasos.jsx`; `CasoOverlay` arma anterior / siguiente desde `ficha.lista` y toma el caso fresco de `casos`.
 *   El orden es el de la lista desde la que se abrió, **tomado al abrir** (si un caso cambia de etapa o sale de Para hacer, el recorrido no se corre). Antes de pasar, guarda lo pendiente; el otro caso abre en la **misma pestaña** y entra desde el lado hacia el que se deslizó. En Casos PAS la fila marcada acompaña y queda a la vista.

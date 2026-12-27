@@ -6,7 +6,7 @@ import { supabase } from "../supabase.js";
 const BUCKET = "comprobantes";
 const MAX_MB = 10;
 
-const nuevoId = () => {
+export const nuevoId = () => {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
     const r = Math.random() * 16 | 0;

@@ -36,25 +36,6 @@ export function useRealtimeSync(tableName, filterColumn, filterValue, onUpdate) 
 }
 
 /**
- * Hook para escuchar cambios en múltiples casos (para Portal/Listado)
- */
-export function useRealtimeCasos(pasId, onUpdate) {
-  const cb = useUltimo(onUpdate);
-  useEffect(() => {
-    if (!pasId) return;
-    const channel = supabase
-      .channel(`pas_casos-${pasId}-${Math.random().toString(36).slice(2, 8)}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "pas_casos", filter: `pas_id=eq.${pasId}` },
-        (payload) => cb.current?.(payload.eventType === "DELETE" ? payload.old : payload.new, payload.eventType)
-      )
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [pasId, cb]);
-}
-
-/**
  * Hook para escuchar cambios en acciones de un caso
  */
 export function useRealtimeAcciones(casoId, onUpdate) {

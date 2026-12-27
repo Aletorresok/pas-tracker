@@ -99,7 +99,7 @@ export default function PortalCasoCard({ caso, pasNombre, proximoEvento, plazoCi
         pasNombre: pasNombre || "Productor",
         casoData: {
           asegurado: caso.asegurado + " (NUEVA DOCUMENTACIÓN)",
-          telefono: caso.telefono_asegurado || caso.tercero_contacto || "Ya registrado",
+          telefono: caso.telefono_asegurado || "Ya registrado",
           fecha_siniestro: caso.fecha_siniestro || "Ya registrada",
           compania: caso.compania_aseguradora,
         },
