@@ -1,5 +1,6 @@
 // Plantillas de WhatsApp para el cliente y el PAS, completadas con los datos del caso.
 import { fmtMoney, fmtDate, primerNombre } from "./formatters.js";
+import { requeridosDe, pedidoTipo, etiquetaTipo, enLista } from "./documentacion.js";
 
 export const FIRMA = "Dr. Alexis Torres Gaveglio";
 // WhatsApp del estudio: adonde escriben los PAS con "Consultar al estudio"
@@ -33,10 +34,20 @@ export const linkVistaCliente = (patente) =>
 
 // El cliente entra a su vista con la patente y los últimos 3 números del DNI: sin los dos, el link no le sirve
 export const clientePuedeEntrar = c => Boolean(c.patente) && String(c.dni_asegurado || "").replace(/\D/g, "").length >= 3;
-const DOCS_PEDIDOS = "DNI (frente y dorso), cédula del vehículo, denuncia del siniestro, certificado de cobertura, fotos de los daños y presupuesto del taller";
+
+// Qué se le pide al cliente. tipos: lo que falta según la carpeta del caso; sin eso, todo lo que le toca mandar.
+// La denuncia y el certificado de cobertura se le piden al PAS (plantilla "Pedir documentación" al PAS).
+function pedidoCliente(c, tipos) {
+  const lista = tipos?.length ? tipos : requeridosDe(c).filter(d => d.a === "cliente").map(d => d.tipo);
+  return [
+    `Para avanzar con el reclamo necesitamos: ${enLista(lista.map(pedidoTipo))}.`,
+    lista.includes("ESCRITO") && "El escrito te lo paso yo: imprimilo, firmalo con aclaración y DNI, y mandame una foto clara.",
+    lista.includes("CBU") && "La constancia de CBU la emite tu banco y tiene que estar a nombre del titular del vehículo (no sirve la de una billetera virtual).",
+  ].filter(Boolean).join(" ");
+}
 const comoMandarDocs = c => clientePuedeEntrar(c)
-  ? `Los podés subir directo acá, sacándoles una foto con el celular: ${linkVistaCliente(c.patente)} (entrás con la patente ${c.patente} y los últimos 3 números de tu DNI). Ahí también vas a ver cómo avanza tu reclamo.`
-  : "Me los podés mandar por acá.";
+  ? `Podés subir todo directo acá, sacando las fotos con el celular: ${linkVistaCliente(c.patente)} (entrás con la patente ${c.patente} y los últimos 3 números de tu DNI). Ahí también vas a ver cómo avanza tu reclamo.`
+  : "Podés mandarme todo por acá.";
 
 // Los asegurados se cargan como "APELLIDO NOMBRE": el saludo usa la segunda palabra
 const nombreCliente = (c) => primerNombre(c.asegurado || "");
@@ -57,7 +68,7 @@ export const PLANTILLAS_CLIENTE = [
   },
   {
     k: "documentacion", l: "Pedir documentación",
-    cuerpo: (c) => `Para avanzar con el reclamo necesitamos: ${DOCS_PEDIDOS}. ${comoMandarDocs(c)}`,
+    cuerpo: (c, x) => `${pedidoCliente(c, x?.faltanCliente)} ${comoMandarDocs(c)}`,
   },
   {
     k: "reclamo", l: "Reclamo presentado",
@@ -95,6 +106,13 @@ const NOVEDAD_POR_ESTADO = {
 };
 
 export const PLANTILLAS_PAS = [
+  {
+    k: "documentacion", l: "Pedir documentación",
+    texto: (c, x) => {
+      const faltan = x.faltanPas?.length ? x.faltanPas : ["DENUNCIA", "CERTIFICADO"];
+      return `Hola ${primerNombre(x.pasNombre)}, ¿cómo estás? Para presentar el reclamo de ${c.asegurado || "tu asegurado"}${c.patente ? ` (${c.patente})` : ""} me falta ${enLista(faltan.map(t => (t === "DENUNCIA" ? "la denuncia del siniestro" : `el ${etiquetaTipo(t)}`)))}. ¿Me ${faltan.length === 1 ? (faltan[0] === "DENUNCIA" ? "la" : "lo") : "los"} pasás por acá? ¡Gracias!`;
+    },
+  },
   {
     k: "tomado", l: "Ya tomé el caso",
     texto: (c, x) => `Hola ${primerNombre(x.pasNombre)}, ¿cómo estás? Ya tomé el caso de ${c.asegurado || "tu asegurado"}${c.patente ? ` (${c.patente})` : ""}. Me contacto con el asegurado y te voy contando. ¡Gracias por la confianza!`,

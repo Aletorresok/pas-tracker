@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { renombrarArchivoLocal } from "../../utils/carpeta.js";
 import { TIPOS_DOC } from "../../constants.js";
+import { clasificarArchivo, esIgnorado } from "../../utils/documentacion.js";
 import ArchivoPreviewFlotante from "./ArchivoPreviewFlotante.jsx";
 import { useMenuContextual } from "../ui/MenuContextual.jsx";
 
@@ -88,7 +89,7 @@ export default function ArchivoLocalRow({ archivo, dirHandle, Th, onRenombrado, 
           <div style={{ fontSize: 13, color: Th.text, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {archivo.nombre}
           </div>
-          <div style={{ fontSize: 11, color: Th.muted }}>{kb} KB · disco local</div>
+          <div style={{ fontSize: 11, color: Th.muted }}>{kb} KB · disco local{!esIgnorado(archivo.nombre) && !clasificarArchivo(archivo.nombre) && <span style={{ color: "var(--warn)" }}> · sin clasificar</span>}</div>
         </div>
 
         <button

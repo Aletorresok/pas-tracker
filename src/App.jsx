@@ -40,6 +40,7 @@ const EscritosHost = lazy(() => import('./components/escritos/ModalEscritos.jsx'
 import BuscadorGlobal from './components/BuscadorGlobal.jsx'
 import AnotarRapido from './components/AnotarRapido.jsx'
 import EncabezadoNumeros from './components/EncabezadoNumeros.jsx'
+import { iniciarControl, actualizarCasos } from './utils/controlDocumentos.js'
 import CasoOverlay from './components/caso/CasoOverlay.jsx'
 import { aplanarCasos } from './utils/metricas.js'
 const PortalCliente = lazy(() => import('./components/portal/PortalCliente.jsx'));
@@ -256,6 +257,10 @@ function AppPrincipal() {
   }, []);
   const todosLosPas = useMemo(() => [...pas, ...pasManuales], [pas, pasManuales]);
   const allCasos = useMemo(() => aplanarCasos(casos, todosLosPas), [casos, todosLosPas]);
+
+  // Documentación de cada caso: con la app abierta en la compu, mira la carpeta sola (en cualquier pestaña)
+  useEffect(() => iniciarControl(), []);
+  useEffect(() => { if (!loading) actualizarCasos(allCasos); }, [allCasos, loading]);
 
   // Casos que cambian en otro lado mientras la app está abierta (el portal, el celular u otra pestaña):
   // altas, cambios y bajas. Un solo canal por montaje (nombre único): si se recrea con el mismo nombre

@@ -62,7 +62,7 @@ export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro,
               Un WhatsApp con quién sos y la propuesta de una llamada. La documentación se pide después, con «Pedir documentación».
             </div>
             {presentando
-              ? <AvisarWhatsApp caso={{ ...formData, tercero_contacto }} pasNombre={pasNombre} pasTelefono={pasTelefono} abiertoInicial plantillaInicial="primer_contacto"
+              ? <AvisarWhatsApp caso={{ ...formData, id: casoId, tercero_contacto }} pasNombre={pasNombre} pasTelefono={pasTelefono} abiertoInicial plantillaInicial="primer_contacto"
                   onTelefonoCliente={v => onChange("telefono_asegurado", v)} onUsarComoMensaje={t => onChange("mensaje_cliente", t)}
                   onEnviado={alEnviarWhatsApp} onCerrar={() => setPresentando(false)} />
               : <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -108,7 +108,7 @@ export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro,
             {!tieneDni && <span>Sin DNI cargado: el cliente no puede entrar. <button type="button" onClick={() => irA("datos")} style={{ ...link, fontSize: 12 }}>Cargar DNI</button></span>}
           </div>
           <div style={{ marginTop: 10 }}>
-            <AvisarWhatsApp caso={{ ...formData, tercero_contacto }} pasNombre={pasNombre} pasTelefono={pasTelefono}
+            <AvisarWhatsApp caso={{ ...formData, id: casoId, tercero_contacto }} pasNombre={pasNombre} pasTelefono={pasTelefono}
               onTelefonoCliente={v => onChange("telefono_asegurado", v)}
               onUsarComoMensaje={t => onChange("mensaje_cliente", t)} onEnviado={alEnviarWhatsApp} />
           </div>
