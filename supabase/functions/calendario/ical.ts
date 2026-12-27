@@ -5,7 +5,7 @@ export const APP = "https://pas-tracker20.vercel.app";
 export const ZONA = "America/Argentina/Buenos_Aires";
 
 export const TIPOS: Record<string, string> = {
-  mediacion: "Mediación", audiencia: "Audiencia", vencimiento: "Vencimiento", reunion: "Reunión", otro: "Evento",
+  llamada: "Llamada", mediacion: "Mediación", audiencia: "Audiencia", vencimiento: "Vencimiento", reunion: "Reunión", otro: "Evento",
 };
 
 // ── iCalendar ────────────────────────────────────────────────────────────────
