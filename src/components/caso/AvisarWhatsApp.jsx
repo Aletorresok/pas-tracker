@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { PLANTILLAS_CLIENTE, PLANTILLAS_PAS, plantillaSugerida, textoCliente, linkWhatsApp } from "../../utils/mensajes.js";
+import { PLANTILLAS_CLIENTE, plantillasPas, plantillaSugerida, plantillaSugeridaPas, textoCliente, linkWhatsApp } from "../../utils/mensajes.js";
 import { useControlDocumentos } from "../../utils/controlDocumentos.js";
 import { faltantesDe } from "../../utils/documentacion.js";
 import Icono from "../ui/Icono.jsx";
@@ -7,17 +7,19 @@ import Icono from "../ui/Icono.jsx";
 // "Avisar por WhatsApp": elegís a quién (cliente o PAS) y una plantilla; el texto sale completo con los datos
 // del caso, lo podés retocar y se abre WhatsApp. Para el cliente, opcionalmente queda también como
 // "Mensaje del estudio" (lo ven el PAS en el portal y el cliente en su vista).
-export default function AvisarWhatsApp({ caso, pasNombre = "", pasTelefono = "", onTelefonoCliente, onUsarComoMensaje, onEnviado, abiertoInicial = false, plantillaInicial, onCerrar }) {
+export default function AvisarWhatsApp({ caso, pasNombre = "", pasTelefono = "", onTelefonoCliente, onUsarComoMensaje, onEnviado, abiertoInicial = false, paraInicial = "cliente", plantillaInicial, onCerrar }) {
   const [abierto, setAbierto] = useState(abiertoInicial);
-  const [para, setPara] = useState("cliente");
+  const [para, setPara] = useState(paraInicial);
   const [plantilla, setPlantilla] = useState(() => plantillaInicial || plantillaSugerida(caso));
   const [texto, setTexto] = useState("");
   const [tocado, setTocado] = useState(false);
   const [usarComoMensaje, setUsarComoMensaje] = useState(true);
   const [aviso, setAviso] = useState("");
 
-  const lista = para === "cliente" ? PLANTILLAS_CLIENTE : PLANTILLAS_PAS;
-  const actual = lista.find(p => p.k === plantilla) || lista[0];
+  // Si la elegida deja de corresponder (ej.: se destildó el cobro), vuelve a la sugerida
+  const sugerida = p => (p === "cliente" ? plantillaSugerida(caso) : plantillaSugeridaPas(caso));
+  const lista = para === "cliente" ? PLANTILLAS_CLIENTE : plantillasPas(caso);
+  const actual = lista.find(p => p.k === plantilla) || lista.find(p => p.k === sugerida(para)) || lista[0];
   // "Pedir documentación" nombra solo lo que falta en la carpeta del caso (si se pudo revisar)
   const control = useControlDocumentos().porCaso[caso.id];
   const faltan = control?.encontrada ? faltantesDe(caso, control.tipos) : null;
@@ -28,9 +30,9 @@ export default function AvisarWhatsApp({ caso, pasNombre = "", pasTelefono = "",
     if (!abierto || tocado) return;
     setTexto(para === "cliente" ? textoCliente(actual, caso, extra) : actual.texto(caso, extra));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abierto, para, plantilla, caso.estado, caso.monto_ofrecimiento, caso.monto_cobro_asegurado, caso.fecha_pago, faltan?.cliente.join(), faltan?.pas.join()]);
+  }, [abierto, para, actual.k, caso.estado, caso.fecha_cobro, caso.fecha_cobro_honorarios, caso.monto_comision_pas, caso.fecha_pago_comision, caso.monto_ofrecimiento, caso.monto_cobro_asegurado, caso.fecha_pago, faltan?.cliente.join(), faltan?.pas.join()]);
 
-  const elegirPara = (p) => { setPara(p); setTocado(false); setPlantilla(p === "cliente" ? plantillaSugerida(caso) : "novedad"); };
+  const elegirPara = (p) => { setPara(p); setTocado(false); setPlantilla(sugerida(p)); };
   const elegirPlantilla = (k) => { setPlantilla(k); setTocado(false); };
 
   const telefono = para === "cliente" ? caso.telefono_asegurado : pasTelefono;
@@ -38,7 +40,7 @@ export default function AvisarWhatsApp({ caso, pasNombre = "", pasTelefono = "",
   const sugerido = para === "cliente" && !caso.telefono_asegurado && /\d{8}/.test(String(caso.tercero_contacto || "").replace(/\D/g, "")) ? caso.tercero_contacto : "";
 
   const alEnviar = () => {
-    onEnviado?.({ para, plantilla });
+    onEnviado?.({ para, plantilla: actual.k });
     if (para === "cliente" && usarComoMensaje && actual.cuerpo && !tocado) {
       onUsarComoMensaje?.(actual.cuerpo(caso, extra));
       setAviso("Se abrió WhatsApp y el mensaje quedó también como Mensaje del estudio.");
@@ -70,7 +72,7 @@ export default function AvisarWhatsApp({ caso, pasNombre = "", pasTelefono = "",
       </div>
 
       <div role="group" aria-label="Plantilla" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-        {lista.map(p => <button key={p.k} type="button" aria-pressed={plantilla === p.k} onClick={() => elegirPlantilla(p.k)} style={chip(plantilla === p.k)}>{p.l}</button>)}
+        {lista.map(p => <button key={p.k} type="button" aria-pressed={actual.k === p.k} onClick={() => elegirPlantilla(p.k)} style={chip(actual.k === p.k)}>{p.l}</button>)}
       </div>
 
       <textarea aria-label="Texto del mensaje" rows={5} value={texto} onChange={e => { setTexto(e.target.value); setTocado(true); }} style={{ ...campo, resize: "vertical", lineHeight: 1.45 }} />
