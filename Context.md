@@ -152,7 +152,11 @@
 *   `comision_por_pagar` se calcula en la base (mismo criterio que `comisionPorPagar`), así no viajan las fechas ni el estado de los honorarios. La comisión del PAS se sigue viendo igual.
 *   Los permisos de movimientos y agenda del PAS pasan por `mis_casos()`. Al derivar un caso, el id se genera en el navegador (el PAS puede cargar, no leer la tabla).
 *   Se sacó `useRealtimeCasos`: la publicación de tiempo real de Supabase no tiene ninguna tabla (visto el 27/12), así que no hacía nada.
-*   **Orden: SQL 51 → publicar la app → SQL 52** (borra el permiso `pas_ve_sus_casos`). ⏳ Pendientes de correr.
+*   **Orden: SQL 51 → publicar la app → SQL 52** (borra el permiso `pas_ve_sus_casos`). SQL 51 ✅ ejecutado en producción el 2026-12-27; el 52, apenas se publique la app (control: no tiene que existir el permiso `pas_ve_sus_casos`).
+
+### 2026-12-27 — Primer contacto con el cliente: presentarse y coordinar una llamada (rama `claude/project-thread-m3uxa8`)
+*   Plantilla "Primer contacto" (`utils/mensajes.js`) con el texto que usa Alexis: quién es, qué PAS pasó el caso, fecha del siniestro (día/mes; con año si no es del año en curso) y compañía, y propone hablar hoy. Si falta un dato, la frase se arma sin él.
+*   Ya no pide documentos ni trae el link a la vista del cliente: eso queda en "Pedir documentación". Se ajustó el texto del aviso "Presentate al cliente" (`ResumenCaso.jsx`).
 
 ### 2026-12-05 — Ficha: pasar al caso anterior / siguiente (rama `deslizar-fichas`, sale de `celular`)
 *   **Flechas "‹ 2 de 5 ›"** en el encabezado de la ficha del caso, **Alt + ← / →** en la compu (fuera de los campos; frena el "atrás" del navegador) y **deslizar** en el celular (más de 80 px, con una pista al costado que dice a qué caso pasa). Lógica en `caso/NavegarCasos.jsx`; `CasoOverlay` arma anterior / siguiente desde `ficha.lista` y toma el caso fresco de `casos`.

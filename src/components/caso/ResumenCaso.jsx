@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { clientePuedeEntrar } from "../../utils/mensajes.js";
 import { estadoHonorarios } from "../../utils/metricas.js";
 import { fmtMoney, fmtDate, fechaLocalISO, diaDeAccion } from "../../utils/formatters.js";
 import CasoProximaAccion from "./CasoProximaAccion.jsx";
@@ -18,7 +17,7 @@ const num = v => Number(String(v ?? "").replace(/[^\d.-]/g, "")) || 0;
 export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro, pasNombre, pasTelefono, tercero_contacto, formData, onChange, acciones, onCrearAccion, onEditarAccion, irA, Th }) {
   const [copiado, setCopiado] = useState(false);
   const [presentando, setPresentando] = useState(false);
-  // Presentarse al cliente apenas llega el caso: el mensaje trae qué documentación mandar y el link para subirla
+  // Presentarse al cliente apenas llega el caso: el mensaje busca coordinar una llamada
   const faltaPresentarse = !formData.fecha_contacto_asegurado && ["doc_pendiente", "iniciado"].includes(formData.estado);
   const alEnviarWhatsApp = ({ para, plantilla }) => {
     if (para === "cliente" && plantilla === "primer_contacto" && !formData.fecha_contacto_asegurado) onChange("fecha_contacto_asegurado", fechaLocalISO());
@@ -60,8 +59,7 @@ export default function ResumenCaso({ recepcionNuevos = 0, casoId, nroSiniestro,
           <div style={{ ...caja, borderColor: "color-mix(in srgb, var(--accent) 45%, var(--border))", background: "color-mix(in srgb, var(--accent) 6%, var(--card))" }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: Th.text }}>Presentate al cliente</div>
             <div style={{ fontSize: 13, color: Th.sub, margin: "4px 0 10px", lineHeight: 1.45 }}>
-              Un WhatsApp con quién sos, qué documentación necesitás y {clientePuedeEntrar(formData) ? "el link para que la suba él mismo (te llega a Hoy → Documentación recibida)." : "cómo mandártela."}
-              {!clientePuedeEntrar(formData) && <> Con <b>patente y DNI</b> cargados, el mensaje trae el link para que la suba solo. <button type="button" onClick={() => irA("datos")} style={{ ...link, fontSize: 13 }}>Cargar datos</button></>}
+              Un WhatsApp con quién sos y la propuesta de una llamada. La documentación se pide después, con «Pedir documentación».
             </div>
             {presentando
               ? <AvisarWhatsApp caso={{ ...formData, tercero_contacto }} pasNombre={pasNombre} pasTelefono={pasTelefono} abiertoInicial plantillaInicial="primer_contacto"
